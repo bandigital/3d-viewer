@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>3D Viewer · BAN Digital</title>
+  <meta name="description" content="Interactive 3D viewer for product visuals and real estate tours by BAN Digital.">
+  <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="app">
+    <canvas id="canvas"></canvas>
+    <div id="labels"></div>
+
+    <header class="topbar">
+      <a class="brand" href="https://www.bandigital.xyz" target="_blank" rel="noopener">
+        <img src="assets/logo.svg" alt="BAN Digital" width="28" height="28">
+        <span>BAN <b>3D Viewer</b></span>
+      </a>
+      <nav class="scenes" id="scenes">
+        <button data-scene="apartment" class="active">Apartment</button>
+        <button data-scene="product">Product</button>
+        <label class="upload-btn" title="Load a .glb / .gltf file">
+          Upload model
+          <input type="file" id="file" accept=".glb,.gltf" hidden>
+        </label>
+      </nav>
+    </header>
+
+    <aside class="panel" id="panel">
+      <h2 id="title">Apartment</h2>
+      <p id="subtitle" class="muted">2-room apartment · cutaway view</p>
+      <div class="rooms" id="rooms"></div>
+      <dl class="stats">
+        <div><dt>Objects</dt><dd id="stat-objects">0</dd></div>
+        <div><dt>Triangles</dt><dd id="stat-tris">0</dd></div>
+      </dl>
+    </aside>
+
+    <div class="toolbar">
+      <button id="btn-reset" title="Reset view (R)">⟲<span>Reset</span></button>
+      <button id="btn-rotate" title="Auto-rotate (A)">↻<span>Rotate</span></button>
+      <button id="btn-wire" title="Wireframe (W)">▦<span>Wireframe</span></button>
+      <button id="btn-bg" title="Background (B)">◐<span>Theme</span></button>
+      <button id="btn-shot" title="Screenshot (S)">⎙<span>Photo</span></button>
+      <button id="btn-full" title="Fullscreen (F)">⛶<span>Full</span></button>
+    </div>
+
+    <div class="hint" id="hint">Drag to rotate · Scroll to zoom · Right-drag to pan · Drop a .glb file anywhere</div>
+
+    <div class="drop" id="drop"><div>Drop your .glb / .gltf model</div></div>
+    <div class="loader" id="loader"><div class="spinner"></div><div id="loader-text">Loading…</div></div>
+    <div class="toast" id="toast"></div>
+  </div>
+
+  <script type="module" src="main.js"></script>
+</body>
+</html>

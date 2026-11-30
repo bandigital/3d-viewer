@@ -6,21 +6,43 @@
 <p align="center">Interactive 3D model viewer for product visuals and real estate tours</p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/status-in%20development-00cfff?style=flat-square&labelColor=0f1115" alt="Status">
+  <img src="https://img.shields.io/badge/status-live-00cfff?style=flat-square&labelColor=0f1115" alt="Status">
   <a href="https://www.bandigital.xyz"><img src="https://img.shields.io/badge/by-BAN%20Digital-00cfff?style=flat-square&labelColor=0f1115" alt="BAN Digital"></a>
 </p>
 
+<p align="center"><b>Live demo:</b> <a href="https://bandigital.github.io/3d-viewer/">https://bandigital.github.io/3d-viewer/</a></p>
+
 ## 🧊 About
 
-A web-based viewer for presenting 3D models in the browser: rotate, zoom and explore products, interiors and apartment cutaways.
+A web-based 3D viewer built with [Three.js](https://threejs.org). It runs in any modern browser — no install, no build step.
 
-## ✨ Planned features
+## ✨ Features
 
-- Orbit, zoom and pan controls
-- Support for glTF / GLB models
-- Hotspots with descriptions
-- Room-by-room navigation for real estate tours
-- Mobile-friendly
+- **Apartment** — 70 m² two-room apartment cutaway with furniture; click a room to fly the camera there
+- **Product** — lounge chair configurator with fabric colour swatches and hotspots
+- **Upload model** — open your own `.glb` / `.gltf` (button or drag & drop), Draco compression supported
+- Load a model by link: `?model=https://example.com/model.glb`
+- Orbit / zoom / pan, auto-rotate, wireframe, light & dark theme, PNG screenshot, fullscreen
+- Keyboard: `R` reset · `A` rotate · `W` wireframe · `B` theme · `S` screenshot · `F` fullscreen
+- Works on mobile
+
+## 🛠️ Run locally
+
+```bash
+git clone https://github.com/bandigital/3d-viewer.git
+cd 3d-viewer
+python -m http.server 8000   # then open http://localhost:8000
+```
+
+> ES modules need a local server — opening `index.html` directly from disk will not work.
+
+## 📁 Structure
+
+```
+index.html   layout and UI
+style.css    styles
+main.js      scenes, camera, loaders and controls
+```
 
 ## 📬 Contact
 
