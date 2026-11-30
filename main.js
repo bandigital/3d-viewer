@@ -306,9 +306,9 @@ function buildApartment() {
 
   const rooms = [
     { name: 'Living room', info: '24 m²', at: [-2, 0, -1.5], view: [-2.2, 6.5, 4.5] },
-    { name: 'Kitchen', info: '12 m²', at: [-3, 0, 2], view: [-3, 6, 8.5] },
-    { name: 'Bathroom', info: '6 m²', at: [0, 0, 2], view: [1.5, 6, 7.5] },
-    { name: 'Bedroom', info: '28 m²', at: [3, 0, 0], view: [8, 7, 3] },
+    { name: 'Kitchen', info: '12 m²', at: [-3, 0, 2], view: [-2.5, 8, 7] },
+    { name: 'Bathroom', info: '6 m²', at: [0, 0, 2], view: [0.3, 7.5, 6.2] },
+    { name: 'Bedroom', info: '28 m²', at: [3, 0, 0], view: [4.5, 9, 5] },
   ];
 
   return {
