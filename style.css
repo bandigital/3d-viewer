@@ -101,3 +101,10 @@ button, label.upload-btn { font: inherit; color: inherit; cursor: pointer; }
   .toolbar button span { display: none; }
   .hint { display: none; }
 }
+
+/* compact mode for embedding in other pages: ?embed=1 */
+body.embed .panel, body.embed .hint { display: none; }
+body.embed .topbar { top: 10px; left: 10px; right: 10px; }
+body.embed .toolbar { bottom: 10px; }
+body.embed .toolbar button { width: 48px; }
+body.embed .toolbar button span { display: none; }

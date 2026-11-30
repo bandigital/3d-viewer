@@ -768,6 +768,7 @@ renderer.setAnimationLoop(() => {
 /*  Start                                                              */
 /* ------------------------------------------------------------------ */
 const params = new URLSearchParams(location.search);
+if (params.has('embed')) document.body.classList.add('embed');
 const modelUrl = params.get('model');
 if (modelUrl) {
   showContent(buildApartment());
