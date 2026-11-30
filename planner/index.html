@@ -72,7 +72,8 @@ button{font:inherit;color:inherit;cursor:pointer}
 #toast{position:absolute;left:50%;bottom:24px;transform:translateX(-50%);background:var(--gold);color:#00131a;font-weight:600;padding:10px 16px;border-radius:10px;opacity:0;transition:opacity .25s;z-index:5;pointer-events:none}
 #toast.show{opacity:1}
 #err{position:absolute;inset:auto 14px 70px;color:#ffb4a8;font-size:13px;z-index:9}
-#lots{overflow-x:auto;max-width:min(62vw,760px)}
+#lots{overflow-x:auto;max-width:min(62vw,760px);scrollbar-width:none}#lots::-webkit-scrollbar{display:none}
+.seg button{flex:none}
 #lots button.new{color:var(--gold);border:1px dashed rgba(0,207,255,.45)}
 #ed{position:fixed;inset:0;z-index:20;background:#0b0d11;display:grid;grid-template-rows:auto minmax(0,1fr);grid-template-columns:minmax(0,1fr) 310px}
 #ed[hidden]{display:none}
@@ -119,7 +120,8 @@ body.nolbl #labels{display:none}
  #lots{max-width:40vw}#lots button small{display:none}
  #panel{top:54px;right:8px;bottom:8px;width:min(300px,40vw);padding:12px}
  #panel h2{font-size:17px}
- .tools{left:8px;bottom:8px}.tools button{min-height:38px;min-width:38px;padding:0 10px}
+ .tools{left:8px;bottom:8px;flex-wrap:nowrap;overflow-x:auto;max-width:calc(100vw - min(300px,40vw) - 28px)}.tools button{flex:none;min-height:38px;min-width:38px;padding:0 10px}
+ body.min .tools{max-width:calc(100vw - 16px)}
  .lbl{font-size:11px;padding:3px 7px}
  #ed{grid-template-columns:minmax(0,1fr) min(280px,38vw);grid-template-rows:auto minmax(0,1fr)}
  #ed-side{max-height:none;border-top:0;border-left:1px solid var(--line);padding:10px}
@@ -147,13 +149,13 @@ body.nolbl #labels{display:none}
  </header>
  <aside id="panel"></aside>
  <div class="tools">
+  <button id="t-menu" title="Скрыть или показать меню">Скрыть меню</button>
   <button id="t-undo" title="Отменить (Ctrl+Z)">Отменить</button>
   <button id="t-home" title="Общий вид">Общий вид</button>
   <button id="t-top" title="Вид сверху">Сверху</button>
   <button id="t-lbl" title="Показать или скрыть подписи комнат">Подписи</button>
   <button id="t-rot" title="Горизонтальный режим">⟳ Горизонтально</button>
   <button id="t-full" title="Во весь экран">⛶</button>
-  <button id="t-menu" title="Скрыть или показать меню">Скрыть меню</button>
  </div>
  <div id="card"></div>
  <div id="itembar">
