@@ -72,7 +72,8 @@ button{font:inherit;color:inherit;cursor:pointer}
 #toast{position:absolute;left:50%;bottom:24px;transform:translateX(-50%);background:var(--gold);color:#00131a;font-weight:600;padding:10px 16px;border-radius:10px;opacity:0;transition:opacity .25s;z-index:5;pointer-events:none}
 #toast.show{opacity:1}
 #err{position:absolute;inset:auto 14px 70px;color:#ffb4a8;font-size:13px;z-index:9}
-#lots{overflow-x:auto;max-width:min(62vw,760px)}
+#lots{overflow-x:auto;max-width:min(62vw,760px);scrollbar-width:none}#lots::-webkit-scrollbar{display:none}
+.seg button{flex:none}
 #lots button.new{color:var(--gold);border:1px dashed rgba(0,207,255,.45)}
 #ed{position:fixed;inset:0;z-index:20;background:#0b0d11;display:grid;grid-template-rows:auto minmax(0,1fr);grid-template-columns:minmax(0,1fr) 310px}
 #ed[hidden]{display:none}
@@ -93,13 +94,39 @@ button{font:inherit;color:inherit;cursor:pointer}
 #ed-hint{position:absolute;left:12px;right:12px;bottom:12px;pointer-events:none;display:flex;justify-content:center}
 #ed-hint span{background:rgba(15,17,21,.88);border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-size:13px;max-width:640px;text-align:center}
 @media(max-width:760px){#ed{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto}#ed-side{border-left:0;border-top:1px solid var(--line);max-height:36vh}.ed-act{margin-left:0}#ed-hint{bottom:8px}}
-@media(max-width:760px){
+@media(max-width:760px) and (min-height:521px){
+ .lbl{font-size:11px;padding:3px 7px}
+ .tools{right:8px;flex-wrap:nowrap;overflow-x:auto}
+ .tools button{flex:none}
  .top{padding:8px;gap:8px;background:rgba(10,14,25,.94);border-bottom:1px solid var(--line)}.brand>span>span{display:none}.brand b{font-size:15px}
  .seg button{padding:7px 10px;min-height:38px;font-size:13px}
  #lots button small{display:none}
  #panel{top:auto;left:8px;right:8px;bottom:8px;width:auto;max-height:42vh;padding:14px}
  .tools{bottom:calc(42vh + 16px);left:8px}
  .sw{grid-template-columns:repeat(5,minmax(0,1fr))}
+}
+/* свернутое меню: остаются только сцена, логотип и кнопки внизу */
+body.min #panel,body.min #lots,body.min #modes{display:none}
+body.min .tools{bottom:8px}
+body.min .top{background:none;border-bottom:0}
+body.nolbl #labels{display:none}
+#t-menu{border-color:rgba(0,207,255,.5)}
+@media(pointer:fine){#t-rot{display:none}}
+/* телефон в горизонтальном положении: панель справа, всё компактно */
+@media(max-height:520px){
+ .top{padding:6px 8px;gap:6px;flex-wrap:nowrap;background:rgba(10,14,25,.94);border-bottom:1px solid var(--line)}
+ .brand>span{display:none}.brand svg{width:28px;height:28px}
+ .seg{padding:3px}.seg button{padding:5px 10px;min-height:34px;font-size:13px}
+ #lots{max-width:40vw}#lots button small{display:none}
+ #panel{top:54px;right:8px;bottom:8px;width:min(300px,40vw);padding:12px}
+ #panel h2{font-size:17px}
+ .tools{left:8px;bottom:8px;flex-wrap:nowrap;overflow-x:auto;max-width:calc(100vw - min(300px,40vw) - 28px)}.tools button{flex:none;min-height:38px;min-width:38px;padding:0 10px}
+ body.min .tools{max-width:calc(100vw - 16px)}
+ .lbl{font-size:11px;padding:3px 7px}
+ #ed{grid-template-columns:minmax(0,1fr) min(280px,38vw);grid-template-rows:auto minmax(0,1fr)}
+ #ed-side{max-height:none;border-top:0;border-left:1px solid var(--line);padding:10px}
+ .ed-top{padding:6px 8px;gap:6px}.ed-top>b{display:none}.ed-top .btn{min-height:36px;padding:6px 10px}
+ #ed-tools button{min-height:34px;padding:5px 9px}
 }
 @media(prefers-reduced-motion:reduce){#card,#toast{transition:none}}
 </style>
@@ -122,9 +149,12 @@ button{font:inherit;color:inherit;cursor:pointer}
  </header>
  <aside id="panel"></aside>
  <div class="tools">
+  <button id="t-menu" title="Скрыть или показать меню">Скрыть меню</button>
   <button id="t-undo" title="Отменить (Ctrl+Z)">Отменить</button>
   <button id="t-home" title="Общий вид">Общий вид</button>
   <button id="t-top" title="Вид сверху">Сверху</button>
+  <button id="t-lbl" title="Показать или скрыть подписи комнат">Подписи</button>
+  <button id="t-rot" title="Горизонтальный режим">⟳ Горизонтально</button>
   <button id="t-full" title="Во весь экран">⛶</button>
  </div>
  <div id="card"></div>
@@ -344,9 +374,16 @@ scene.add(new THREE.HemisphereLight('#dfe8ff','#3a3020',.9));
 const sun=new THREE.DirectionalLight('#fff4e2',2.4); sun.castShadow=true; sun.shadow.mapSize.set(2048,2048); sun.shadow.bias=-.0004; sun.shadow.normalBias=.02; scene.add(sun,sun.target);
 const ground=new THREE.Mesh(new THREE.CircleGeometry(40,64),std('#121a2c',{roughness:1})); ground.rotation.x=-Math.PI/2; ground.position.y=-.26; ground.receiveShadow=true; scene.add(ground);
 
-let obstacles=[], colOn=true;
+let obstacles=[], colOn=true, homeBase=null;
+function computeHome(){const{cx,cz,span}=homeBase,k=fitK();homeView={p:new THREE.Vector3(cx+span*.55*k,span*.95*k,cz+span*1.05*k),t:new THREE.Vector3(cx,0,cz)}}
 // насколько отодвинуть камеру, чтобы дом поместился в свободную от панели ширину
-const fitK=()=>{const w=innerWidth,h=innerHeight;return Math.max(1,.9/((w>760?w-354:w)/h))};
+// свободная от меню часть экрана: в ней и центрируется, и помещается дом
+function freeRect(){const w=innerWidth,h=innerHeight;let l=0,r=w,t=0,b=h;
+ const top=document.querySelector('.top').getBoundingClientRect();if(top.height&&top.bottom<h*.5)t=top.bottom;
+ const pn=document.getElementById('panel').getBoundingClientRect(),min=document.body.classList.contains('min');
+ if(!min&&pn.width&&pn.height){if(pn.left>w*.45)r=pn.left;else if(pn.top>h*.35){b=pn.top;const tl=document.querySelector('.tools').getBoundingClientRect();if(tl.height&&tl.top<b)b=tl.top}}
+ return{l,r,t,b,w:Math.max(80,r-l),h:Math.max(80,b-t)}}
+const fitK=()=>{const h=innerHeight,f=freeRect();return Math.max(1,.9*h/f.w,.75*h/f.h)};
 const ACC='#00cfff', RED='#ff5a5a';
 let P, house, itemsG, rooms=[], kitchenMats, extMat, pickables=[], overlay, bounds, homeView, uppers=[];
 const toM=(x,y)=>[(x-P.o[0])/P.s,(y-P.o[1])/P.s];
@@ -423,7 +460,7 @@ function buildHouse(){
  const cx=(bounds.x1+bounds.x2)/2,cz=(bounds.z1+bounds.z2)/2,span=Math.max(bw,bd);
  sun.position.set(cx+span*.6,span*1.4,cz+span*.9);sun.target.position.set(cx,0,cz);
  const sc=sun.shadow.camera;sc.left=sc.bottom=-span*.9;sc.right=sc.top=span*.9;sc.near=1;sc.far=span*4;sc.updateProjectionMatrix();
- const k=fitK();homeView={p:new THREE.Vector3(cx+span*.55*k,span*.95*k,cz+span*1.05*k),t:new THREE.Vector3(cx,0,cz)};
+ homeBase={cx,cz,span};computeHome();
  itemsG=new THREE.Group();scene.add(itemsG);
  obstacles=computeObstacles(P);
 }
@@ -699,10 +736,28 @@ function updateOverlays(){const r=canvas.getBoundingClientRect();
   for(const[lx,lz]of[[-fw/2,-fd/2],[fw/2,-fd/2],[fw/2,fd/2],[-fw/2,fd/2]])for(const y of[0,1.2]){v3.set(it.x+lx*c+lz*sn,y,it.z-lx*sn+lz*c).project(camera);if(v3.z>1)vis=false;minY=Math.min(minY,(-v3.y*.5+.5)*r.height);sx+=(v3.x*.5+.5)*r.width}
   bar.style.display=vis?'flex':'none';bar.style.left=Math.min(Math.max(sx/8,110),r.width-110)+'px';bar.style.top=Math.max(minY-8,60)+'px'}else bar.style.display='none'}
 function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);camera.aspect=w/h;
- // центр кадра — в свободной от панели части экрана
- if(w>760)camera.setViewOffset(w,h,177,0,w,h);else camera.setViewOffset(w,h,0,Math.round(h*.2),w,h);
+ // центр кадра — в середине свободной от меню части экрана
+ const f=freeRect();camera.setViewOffset(w,h,Math.round(w/2-(f.l+f.r)/2),Math.round(h/2-(f.t+f.b)/2),w,h);
  camera.updateProjectionMatrix()}
-addEventListener('resize',resize);resize();
+let wasLand=innerWidth>innerHeight;
+addEventListener('resize',()=>{resize();if(!homeBase)return;computeHome();
+ // повернули телефон — заново вписываем дом в экран
+ const land=innerWidth>innerHeight;if(land!==wasLand){wasLand=land;flyHome()}});resize();
+new ResizeObserver(()=>resize()).observe(document.getElementById('panel'));
+new ResizeObserver(()=>resize()).observe(document.querySelector('.top'));
+/* скрыть меню, подписи, горизонтальный режим */
+const ui=(()=>{try{return JSON.parse(localStorage.getItem('ban3d-ui')||'{}')}catch(e){return{}}})();
+const saveUi=()=>{try{localStorage.setItem('ban3d-ui',JSON.stringify(ui))}catch(e){}};
+function applyUi(){document.body.classList.toggle('min',!!ui.min);document.body.classList.toggle('nolbl',!!ui.nolbl);
+ $('t-menu').textContent=ui.min?'Показать меню':'Скрыть меню';$('t-lbl').textContent=ui.nolbl?'Подписи: выкл':'Подписи';
+ resize();if(homeBase)computeHome()}
+$('t-menu').onclick=()=>{ui.min=!ui.min;saveUi();applyUi();flyHome()};
+$('t-lbl').onclick=()=>{ui.nolbl=!ui.nolbl;saveUi();applyUi()};
+$('t-rot').onclick=async()=>{const land=innerWidth>innerHeight;
+ try{if(land&&document.fullscreenElement){try{screen.orientation.unlock()}catch(_){}await document.exitFullscreen();return}
+  if(!document.fullscreenElement)await document.documentElement.requestFullscreen();await screen.orientation.lock('landscape')}
+ catch(e){toast('Поверните телефон горизонтально — интерфейс подстроится. Если экран не поворачивается, включите автоповорот.')}};
+applyUi();
 function loop(now){requestAnimationFrame(loop);
  if(flight){const k=Math.min(1,(now-flight.s)/1000),e=k<.5?2*k*k:1-(-2*k+2)**2/2;camera.position.lerpVectors(flight.p0,flight.p1,e);controls.target.lerpVectors(flight.t0,flight.t1,e);if(k>=1)flight=null}
  controls.update();renderer.render(scene,camera);updateOverlays()}
