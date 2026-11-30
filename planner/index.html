@@ -739,7 +739,10 @@ function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);c
  // центр кадра — в середине свободной от меню части экрана
  const f=freeRect();camera.setViewOffset(w,h,Math.round(w/2-(f.l+f.r)/2),Math.round(h/2-(f.t+f.b)/2),w,h);
  camera.updateProjectionMatrix()}
-addEventListener('resize',()=>{resize();if(homeBase)computeHome()});resize();
+let wasLand=innerWidth>innerHeight;
+addEventListener('resize',()=>{resize();if(!homeBase)return;computeHome();
+ // повернули телефон — заново вписываем дом в экран
+ const land=innerWidth>innerHeight;if(land!==wasLand){wasLand=land;flyHome()}});resize();
 new ResizeObserver(()=>resize()).observe(document.getElementById('panel'));
 new ResizeObserver(()=>resize()).observe(document.querySelector('.top'));
 /* скрыть меню, подписи, горизонтальный режим */
