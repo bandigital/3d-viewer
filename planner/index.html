@@ -72,6 +72,27 @@ button{font:inherit;color:inherit;cursor:pointer}
 #toast{position:absolute;left:50%;bottom:24px;transform:translateX(-50%);background:var(--gold);color:#00131a;font-weight:600;padding:10px 16px;border-radius:10px;opacity:0;transition:opacity .25s;z-index:5;pointer-events:none}
 #toast.show{opacity:1}
 #err{position:absolute;inset:auto 14px 70px;color:#ffb4a8;font-size:13px;z-index:9}
+#lots{overflow-x:auto;max-width:min(62vw,760px)}
+#lots button.new{color:var(--gold);border:1px dashed rgba(0,207,255,.45)}
+#ed{position:fixed;inset:0;z-index:20;background:#0b0d11;display:grid;grid-template-rows:auto minmax(0,1fr);grid-template-columns:minmax(0,1fr) 310px}
+#ed[hidden]{display:none}
+.ed-top{grid-column:1/-1;display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:10px 14px;border-bottom:1px solid var(--line);background:var(--panel)}
+.ed-top>b{font-size:16px;margin-right:4px}
+#ed-tools{overflow-x:auto}
+.ed-act{margin-left:auto}
+#ed-wrap{position:relative;min-height:0}
+#ed-c{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;background:#1a1d23;cursor:crosshair}
+#ed-side{overflow:auto;padding:16px;border-left:1px solid var(--line);background:var(--panel)}
+#ed-side h3{margin:16px 0 8px;font-size:13px;color:var(--gold)}
+#ed-side h3:first-child{margin-top:0}
+#ed-side input[type=text],#ed-side input[type=number],#ed-side select{width:100%;font:inherit;font-size:16px;color:var(--ink);background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:10px;padding:9px 10px;min-height:42px}
+#ed-side .rm{display:grid;grid-template-columns:minmax(0,1fr) 96px 28px;gap:6px;align-items:center;margin-bottom:6px}
+#ed-side .rm button{border:0;background:none;color:var(--mut);font-size:16px;min-height:40px}
+.steps{display:grid;gap:4px;font-size:13px}
+.steps span{color:var(--mut)}.steps span.ok{color:var(--ink)}.steps span.ok::before{content:'✓ ';color:var(--gold)}
+#ed-hint{position:absolute;left:12px;right:12px;bottom:12px;pointer-events:none;display:flex;justify-content:center}
+#ed-hint span{background:rgba(15,17,21,.88);border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-size:13px;max-width:640px;text-align:center}
+@media(max-width:760px){#ed{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto}#ed-side{border-left:0;border-top:1px solid var(--line);max-height:36vh}.ed-act{margin-left:0}#ed-hint{bottom:8px}}
 @media(max-width:760px){
  .top{padding:8px;gap:8px;background:rgba(10,14,25,.94);border-bottom:1px solid var(--line)}.brand>span>span{display:none}.brand b{font-size:15px}
  .seg button{padding:7px 10px;min-height:38px;font-size:13px}
@@ -114,6 +135,18 @@ button{font:inherit;color:inherit;cursor:pointer}
   <button data-a="dup" title="Копия">⧉</button>
   <button data-a="del" title="Удалить (Del)">✕</button>
  </div>
+ <div id="ed" hidden>
+  <div class="ed-top">
+   <b>Редактор плана</b>
+   <nav class="seg" id="ed-tools">
+    <button data-t="scale">1. Масштаб</button><button data-t="wall">2. Стены</button><button data-t="door">3. Двери</button><button data-t="win">Окна</button><button data-t="room">4. Комнаты</button><button data-t="del">Удалить</button><button data-t="pan">Рука</button>
+   </nav>
+   <div class="row ed-act"><button class="btn" id="ed-undo">Отменить</button><button class="btn" id="ed-close">Закрыть</button><button class="btn gold" id="ed-build">Построить 3D</button></div>
+  </div>
+  <div id="ed-wrap"><canvas id="ed-c"></canvas><div id="ed-hint"><span id="ed-hint-t"></span></div></div>
+  <aside id="ed-side"></aside>
+ </div>
+ <input type="file" id="ed-file" accept="image/*" hidden>
  <div id="toast"></div>
  <div id="err"></div>
 </div>
@@ -483,7 +516,12 @@ function defaultState(){
   items:P.furn.map(f=>{const c=CAT[f[0]],[x,z]=toM(f[1],f[2]);return{type:f[0],x,z,rot:f[3]||0,w:f[4]||c.w,d:f[5]||c.d,color:c.c||null}})};
 }
 const ser=()=>JSON.stringify({fin:S.fin,items:S.items.map(({g,id,...r})=>r)});
-function load(){try{const s=localStorage.getItem('ban3d-'+lotKey);if(s)return JSON.parse(s)}catch(e){}return null}
+function load(){try{const s=localStorage.getItem('ban3d-'+lotKey);if(s){const st=JSON.parse(s);
+ // если план отредактировали и комнат стало больше или меньше — дополняем отделку значениями по умолчанию
+ st.fin.rooms=P.rooms.map((r,i)=>(st.fin.rooms&&st.fin.rooms[i])||{wall:r[6],floor:r[5]});return st}}catch(e){}return null}
+// планы, оцифрованные пользователем, хранятся в браузере рядом со встроенными
+try{const u=JSON.parse(localStorage.getItem('ban3d-plans')||'{}');for(const k in u)PLANS[k]=u[k]}catch(e){}
+function savePlans(){const u={};for(const k in PLANS)if(PLANS[k].custom)u[k]=PLANS[k];try{localStorage.setItem('ban3d-plans',JSON.stringify(u));return true}catch(e){return false}}
 let saveT;function save(){clearTimeout(saveT);saveT=setTimeout(()=>{try{localStorage.setItem('ban3d-'+lotKey,ser())}catch(e){}},300)}
 function pushHist(){hist.push(ser());if(hist.length>60)hist.shift()}
 function applyFinishes(){rooms.forEach((r,i)=>{setFin(r.wallMat,S.fin.rooms[i].wall);setFin(r.floorMat,S.fin.rooms[i].floor)});setFin(kitchenMats.front,S.fin.front);setFin(kitchenMats.counter,S.fin.counter);setFin(extMat,S.fin.ext)}
@@ -502,10 +540,11 @@ function openLot(key){
 /* ================================================================ 6. ИНТЕРФЕЙС */
 const $=id=>document.getElementById(id), panel=$('panel');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let viewOpts={overlay:false,cut:false};
+let viewOpts={overlay:false,cut:false},delArm=false;
 function toast(t){const e=$('toast');e.textContent=t;e.classList.add('show');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('show'),2000)}
-$('lots').innerHTML=Object.entries(PLANS).map(([k,p])=>`<button data-k="${k}">${esc(p.title)}<small>${esc(p.unit)} · ${esc(p.area)}</small></button>`).join('');
-$('lots').onclick=e=>{const b=e.target.closest('button');if(b&&b.dataset.k!==lotKey)openLot(b.dataset.k)};
+function renderLots(){$('lots').innerHTML=Object.entries(PLANS).map(([k,p])=>`<button data-k="${esc(k)}" class="${k===lotKey?'on':''}">${esc(p.title)}<small>${esc(p.unit)} · ${esc(p.area)}</small></button>`).join('')+`<button class="new" data-new="1" title="Оцифровать свой чертёж">+ Новый план<small>из картинки</small></button>`}
+renderLots();
+$('lots').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.new){openEditor(null);return}if(b.dataset.k!==lotKey)openLot(b.dataset.k)};
 $('modes').onclick=e=>{const b=e.target.closest('button');if(!b)return;mode=b.dataset.m;document.querySelectorAll('#modes button').forEach(x=>x.classList.toggle('on',x===b));if(mode!=='furn'){clearOutline(selected);selected=null}hideCard();renderPanel();renderLabels()};
 
 function swatches(group,cur,act){return `<div class="sw">${Object.entries(FIN).filter(([k,f])=>f.g===group).map(([k,f])=>`<button data-act="${act}" data-v="${k}" class="${k===cur?'on':''}"><i style="${thumb(k)}"></i>${esc(f.n)}</button>`).join('')}</div>`}
@@ -517,13 +556,14 @@ function renderPanel(){
   <h3>Вид</h3>
   <label class="tog">Сверка с исходным планом<input type="checkbox" data-act="overlay" ${viewOpts.overlay?'checked':''}></label>
   <label class="tog">Срез стен (удобно расставлять)<input type="checkbox" data-act="cut" ${viewOpts.cut?'checked':''}></label>
-  <div class="note">3D-модель построена автоматически по чертежу: стены, проёмы и комнаты взяты из плана, масштаб — из размерных линий. Включите «Сверку», чтобы увидеть план под моделью.</div>`;
+  <h3>План</h3><div class="row"><button class="btn" data-act="edplan">${P.custom?'Редактировать план':'Редактировать копию'}</button>${P.custom?`<button class="btn" data-act="delplan">${delArm?'Точно удалить?':'Удалить план'}</button>`:''}<button class="btn gold" data-act="newplan">+ Новый план</button></div>
+  <div class="note">3D-модель построена по чертежу: стены, проёмы и комнаты взяты из плана, масштаб — из размерных линий. Включите «Сверку», чтобы увидеть план под моделью. Свой чертёж можно оцифровать в редакторе: «+ Новый план».</div>`;
  } else if(mode==='design'){
   const k=sel.kind;
   h=`<h2>Режим дизайнера</h2><div class="mut">Коснитесь стены, пола или кухни в 3D — или выберите ниже.</div>
   <h3>Готовые стили</h3><div class="chips">${PRESETS.map((p,i)=>`<button class="chip" data-act="preset" data-v="${i}">${esc(p.n)}</button>`).join('')}</div>
   <h3>Что меняем</h3><div class="chips">${rooms.map((r,i)=>`<button class="chip ${k==='room'&&sel.i===i?'on':''}" data-act="selroom" data-v="${i}">${esc(r.name)}</button>`).join('')}
-   <button class="chip ${k==='front'||k==='counter'?'on':''}" data-act="selk" data-v="front">Кухня</button><button class="chip ${k==='ext'?'on':''}" data-act="selk" data-v="ext">Фасад дома</button></div>`;
+   ${P.kitchen?`<button class="chip ${k==='front'||k==='counter'?'on':''}" data-act="selk" data-v="front">Кухня</button>`:''}<button class="chip ${k==='ext'?'on':''}" data-act="selk" data-v="ext">Фасад дома</button></div>`;
   if(k==='room'){const f=S.fin.rooms[sel.i];h+=`<div class="info"><b>${esc(rooms[sel.i].name)}</b><span class="mut">Стены: ${esc(FIN[f.wall].n)} · Пол: ${esc(FIN[f.floor].n)}</span></div>
    <label class="tog">Применить ко всем комнатам<input type="checkbox" id="allrooms"></label>
    <h3>Стены</h3>${swatches('wall',f.wall,'wall')}<h3>Пол</h3>${swatches('floor',f.floor,'floor')}`}
@@ -546,6 +586,10 @@ function itemColorBlock(it){const c=CAT[it.type],cols=COLORS[c.cs];if(!cols.leng
 panel.addEventListener('click',e=>{
  const b=e.target.closest('[data-act]');if(!b||b.type==='checkbox')return;const a=b.dataset.act,v=b.dataset.v;
  if(a==='fly'){flyRoom(+v);return}
+ if(a==='newplan'){openEditor(null);return}
+ if(a==='edplan'){openEditor(lotKey);return}
+ if(a==='delplan'){if(!delArm){delArm=true;renderPanel();setTimeout(()=>{delArm=false;if(mode==='view')renderPanel()},3000);return}
+  delArm=false;const k=lotKey;delete PLANS[k];savePlans();try{localStorage.removeItem('ban3d-'+k)}catch(e){}openLot(Object.keys(PLANS)[0]);renderLots();toast('План удалён');return}
  if(a==='selroom'){sel={kind:'room',i:+v};flyRoom(+v);renderPanel();return}
  if(a==='selk'){sel={kind:v};renderPanel();if(v==='front'&&P.kitchen){const k=P.kitchen,[x1,z1]=toM(k.rect[0],k.rect[1]),[x2,z2]=toM(k.rect[2],k.rect[3]);flyTo(new THREE.Vector3((x1+x2)/2,0,(z1+z2)/2),4)}else if(v==='ext')flyHome();return}
  if(a==='preset'){pushHist();const p=PRESETS[+v];rooms.forEach((r,i)=>{const wet=r.type==='wet',tech=r.type==='tech';S.fin.rooms[i]={wall:wet?p.wetW:tech?'w_white':p.wall,floor:wet?p.wetF:tech?'f_concrete':p.floor}});S.fin.front=p.front;S.fin.counter=p.counter;S.fin.ext=p.ext;applyFinishes();save();renderPanel();toast('Стиль «'+p.n+'» применён');return}
@@ -630,7 +674,7 @@ function showCardAt(e,title,text){const r=canvas.getBoundingClientRect();card.in
 function showInfo(f){toast(f.n)}
 function hideCard(){card.classList.remove('show')}
 
-window.addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;
+window.addEventListener('keydown',e=>{if(e.target.tagName==='INPUT'||!$('ed').hidden)return;
  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();undo();return}
  if(!selected||mode!=='furn')return;const k=e.key.toLowerCase();
  if(k==='q'||k==='й')rotSel(-15);else if(k==='e'||k==='у')rotSel(15);else if(k==='r'||k==='к')rotSel(90);else if(k==='delete'||k==='backspace')delSel();else if(k==='escape')select(null)});
@@ -662,8 +706,203 @@ addEventListener('resize',resize);resize();
 function loop(now){requestAnimationFrame(loop);
  if(flight){const k=Math.min(1,(now-flight.s)/1000),e=k<.5?2*k*k:1-(-2*k+2)**2/2;camera.position.lerpVectors(flight.p0,flight.p1,e);controls.target.lerpVectors(flight.t0,flight.t1,e);if(k>=1)flight=null}
  controls.update();renderer.render(scene,camera);updateOverlays()}
+/* ================================================================ 9. РЕДАКТОР ОЦИФРОВКИ ПЛАНА
+   Картинка чертежа → масштаб по известному размеру → стены → двери и окна → комнаты → 3D.
+   Всё хранится в координатах пикселей картинки, как и встроенные планы. */
+const edEl=$('ed'),ec=$('ed-c'),eg=ec.getContext('2d'),edSide=$('ed-side');
+let E=null,edKey=null,edImg=null,tool='scale',vw={z:1,x:0,y:0},edHist=[],chain=null,hov=null,tmp=null,scaleTmp=null,wallT=.3,doorW=.9,winW=1.2,ortho=true;
+const TOOLS_HINT={
+ scale:'Кликните по двум концам любой размерной линии на чертеже и введите её длину в миллиметрах.',
+ wall:'Кликайте по углам стены: каждый клик — новый угол. Повторный клик в ту же точку или Esc — закончить стену. Концы стен прилипают друг к другу.',
+ door:'Кликните по стене в месте двери. Ширину выберите справа.',
+ win:'Кликните по стене в месте окна. Ширину выберите справа.',
+ room:'Протяните прямоугольник от угла до угла комнаты. Название и тип задайте справа.',
+ del:'Кликните по двери, окну, стене или комнате, чтобы удалить.',
+ pan:'Тяните, чтобы сдвинуть чертёж. Колесо мыши или два пальца — масштаб.'
+};
+const dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
+const fmtM=v=>v.toFixed(2).replace('.',',');
+function edSnap(){edHist.push(JSON.stringify(E));if(edHist.length>80)edHist.shift()}
+function edUndo(){if(!edHist.length){toast('Нечего отменять');return}E=JSON.parse(edHist.pop());chain=null;tmp=null;scaleTmp=null;renderEdSide();draw2()}
+
+function planToE(P){const s=P.s;return{title:P.title,img:P.img,imgW:P.imgW,imgH:P.imgH,s,H:P.H||2.7,
+ walls:P.walls.map(w=>{const horiz=Math.abs(w[2]-w[0])>Math.abs(w[3]-w[1]),a0=horiz?w[0]:w[1];return{a:[w[0],w[1]],b:[w[2],w[3]],t:w[4]/s,ops:(w[5]||[]).map(o=>({c:(o[0]+o[1])/2-a0,w:(o[1]-o[0])/s,type:o[2]}))}}),
+ rooms:P.rooms.map(r=>({x1:r[1],y1:r[2],x2:r[3],y2:r[4],name:r[0],type:r[8]||'live',fl:r[5],wl:r[6],area:r[7],orig:[r[1],r[2],r[3],r[4]]})),
+ extra:{kitchen:P.kitchen||null,porch:P.porch||null,terrace:P.terrace||null,furn:P.furn||[]}}}
+
+function toPlan(E){const s=E.s;
+ const walls=E.walls.filter(w=>dist(w.a,w.b)>2).map(w=>{let a=w.a,b=w.b,ops=w.ops;const horiz=Math.abs(b[0]-a[0])>Math.abs(b[1]-a[1]),len=dist(a,b);
+  if((horiz&&b[0]<a[0])||(!horiz&&b[1]<a[1])){[a,b]=[b,a];ops=ops.map(o=>({...o,c:len-o.c}))}
+  const a0=horiz?a[0]:a[1];
+  return[a[0],a[1],b[0],b[1],w.t*s,ops.slice().sort((p,q)=>p.c-q.c).map(o=>[a0+o.c-o.w*s/2,a0+o.c+o.w*s/2,o.type])]});
+ let total=0;
+ const rooms=E.rooms.map(r=>{const x1=Math.min(r.x1,r.x2),x2=Math.max(r.x1,r.x2),y1=Math.min(r.y1,r.y2),y2=Math.max(r.y1,r.y2),a=(x2-x1)*(y2-y1)/s/s;total+=a;
+  const fl=r.fl||(r.type==='wet'?'f_tileW':r.type==='tech'?'f_concrete':'f_oak'),wl=r.wl||(r.type==='wet'?'w_subway':'w_white');
+  const same=r.orig&&r.orig[0]===x1&&r.orig[1]===y1&&r.orig[2]===x2&&r.orig[3]===y2;const row=[r.name||'Комната',x1,y1,x2,y2,fl,wl,same&&r.area?r.area:fmtM(a)];if(r.type!=='live')row.push(r.type);return row});
+ const x=E.extra||{};
+ return{title:E.title||'Мой план',unit:'Мой план',sub:`Оцифровано в редакторе · ${rooms.length} помещ.`,area:fmtM(total)+' м²',custom:true,
+  img:E.img,imgW:E.imgW,imgH:E.imgH,s,o:[0,0],H:E.H||2.7,walls,rooms,kitchen:x.kitchen||null,porch:x.porch||null,terrace:x.terrace||null,furn:x.furn||[]}}
+
+function openEditor(key){
+ if(key){const src=PLANS[key];E=planToE(src);if(src.custom)edKey=key;else{edKey=null;E.title=src.title+' (копия)'}startEditor();return}
+ const f=$('ed-file');f.value='';f.click();
+}
+$('ed-file').addEventListener('change',e=>{const file=e.target.files[0];if(!file)return;
+ if(!file.type.startsWith('image/')){toast('Нужна картинка: JPG или PNG. PDF сохраните как изображение.');return}
+ const url=URL.createObjectURL(file),img=new Image();
+ img.onload=()=>{const k=Math.min(1,2000/Math.max(img.naturalWidth,img.naturalHeight)),w=Math.round(img.naturalWidth*k),h=Math.round(img.naturalHeight*k);
+  const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,w,h);g.drawImage(img,0,0,w,h);URL.revokeObjectURL(url);
+  E={title:file.name.replace(/\.[^.]+$/,'')||'Мой план',img:c.toDataURL('image/jpeg',.85),imgW:w,imgH:h,s:null,H:2.7,walls:[],rooms:[],extra:null};edKey=null;startEditor()};
+ img.onerror=()=>toast('Не удалось открыть картинку');img.src=url});
+
+function startEditor(){edHist=[];chain=null;tmp=null;scaleTmp=null;edImg=new Image();edImg.onload=()=>{fitEd();draw2()};edImg.src=E.img;
+ edEl.hidden=false;setTool(E.s?'wall':'scale');requestAnimationFrame(()=>{fitEd();draw2()})}
+function closeEditor(){edEl.hidden=true;E=null}
+function fitEd(){if(!E)return;const r=ec.getBoundingClientRect();if(!r.width)return;const z=Math.min(r.width/E.imgW,r.height/E.imgH)*.94;vw={z,x:(r.width-E.imgW*z)/2,y:(r.height-E.imgH*z)/2}}
+function setTool(t){if(t!=='scale'&&t!=='pan'&&!E.s){toast('Сначала задайте масштаб (шаг 1)');t='scale'}tool=t;chain=null;tmp=null;
+ document.querySelectorAll('#ed-tools button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));ec.style.cursor=t==='pan'?'grab':'crosshair';$('ed-hint-t').textContent=TOOLS_HINT[t];renderEdSide();draw2()}
+$('ed-tools').onclick=e=>{const b=e.target.closest('button');if(b)setTool(b.dataset.t)};
+$('ed-undo').onclick=edUndo;$('ed-close').onclick=closeEditor;
+
+/* --- привязки --- */
+const toImg=(sx,sy)=>[(sx-vw.x)/vw.z,(sy-vw.y)/vw.z];
+function endpoints(){const out=[];for(const w of E.walls)out.push(w.a,w.b);return out}
+function snapPt(p,from){const tol=12/vw.z;let best=null,bd=tol;for(const q of endpoints()){const d=dist(p,q);if(d<bd){bd=d;best=q}}if(chain&&chain.length>2&&dist(p,chain[0])<bd)best=chain[0];
+ if(best)return[best[0],best[1]];let x=p[0],y=p[1];
+ if(from&&ortho){if(Math.abs(x-from[0])>Math.abs(y-from[1]))y=from[1];else x=from[0]}
+ // выравнивание по концам других стен
+ for(const q of endpoints()){if(Math.abs(x-q[0])<tol&&!(from&&ortho&&x===from[0]))x=q[0];if(Math.abs(y-q[1])<tol&&!(from&&ortho&&y===from[1]))y=q[1]}
+ return[x,y]}
+function nearWall(p){let best=null,bd=1e9;E.walls.forEach((w,i)=>{const L=dist(w.a,w.b);if(!L)return;const ux=(w.b[0]-w.a[0])/L,uy=(w.b[1]-w.a[1])/L;let t=(p[0]-w.a[0])*ux+(p[1]-w.a[1])*uy;t=Math.max(0,Math.min(L,t));
+ const d=Math.hypot(w.a[0]+ux*t-p[0],w.a[1]+uy*t-p[1]);const tol=Math.max(10/vw.z,(E.s?w.t*E.s:0)/2+4/vw.z);if(d<tol&&d<bd){bd=d;best={i,t,L}}});return best}
+function hitOp(p){const nw=nearWall(p);if(!nw)return null;const w=E.walls[nw.i];const j=w.ops.findIndex(o=>Math.abs(o.c-nw.t)<=o.w*E.s/2);return j>=0?{i:nw.i,j}:null}
+function hitRoom(p){let best=-1,ba=1e18;E.rooms.forEach((r,i)=>{const x1=Math.min(r.x1,r.x2),x2=Math.max(r.x1,r.x2),y1=Math.min(r.y1,r.y2),y2=Math.max(r.y1,r.y2);if(p[0]>=x1&&p[0]<=x2&&p[1]>=y1&&p[1]<=y2){const a=(x2-x1)*(y2-y1);if(a<ba){ba=a;best=i}}});return best}
+
+/* --- действия по клику --- */
+function edClick(p){
+ if(tool==='scale'){if(!scaleTmp||scaleTmp.length===2)scaleTmp=[p];else{scaleTmp.push(p);renderEdSide();setTimeout(()=>{const i=$('ed-mm');if(i){i.focus();i.select()}},30)}draw2();return}
+ if(tool==='wall'){const q=snapPt(p,chain&&chain[chain.length-1]);
+  if(!chain){chain=[q];draw2();return}
+  const last=chain[chain.length-1];if(dist(q,last)<6/vw.z){chain=null;renderEdSide();draw2();return}
+  edSnap();E.walls.push({a:last,b:q,t:wallT,ops:[]});
+  if(q===chain[0]||(dist(q,chain[0])<1e-6&&chain.length>1)){chain=null}else chain.push(q);renderEdSide();draw2();return}
+ if(tool==='door'||tool==='win'){const nw=nearWall(p);if(!nw){toast('Кликните ближе к стене');return}const w=E.walls[nw.i],ow=tool==='door'?doorW:winW,half=ow*E.s/2;
+  if(nw.L<2*half+2){toast('Стена короче проёма');return}const c=Math.max(half,Math.min(nw.L-half,nw.t));
+  if(w.ops.some(o=>Math.abs(o.c-c)<half+o.w*E.s/2)){toast('Здесь уже есть проём');return}
+  edSnap();w.ops.push({c,w:ow,type:tool});renderEdSide();draw2();return}
+ if(tool==='del'){const o=hitOp(p);if(o){edSnap();E.walls[o.i].ops.splice(o.j,1);renderEdSide();draw2();return}
+  const nw=nearWall(p);if(nw){edSnap();E.walls.splice(nw.i,1);renderEdSide();draw2();return}
+  const r=hitRoom(p);if(r>=0){edSnap();E.rooms.splice(r,1);renderEdSide();draw2();return}}
+}
+
+/* --- указатель: клики, протягивание комнаты, сдвиг и масштаб --- */
+const pts=new Map();let pinch=null,panS=null,downAt=null,gesture=false;
+const off=e=>{const r=ec.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};
+ec.addEventListener('pointerdown',e=>{try{ec.setPointerCapture(e.pointerId)}catch(_){}const o=off(e);pts.set(e.pointerId,o);
+ if(pts.size===2){const[a,b]=[...pts.values()];pinch={d:dist(a,b),m:[(a[0]+b[0])/2,(a[1]+b[1])/2],v:{...vw}};gesture=true;tmp=null;panS=null;draw2();return}
+ downAt={o,t:performance.now()};
+ if(tool==='pan'||e.button===1){panS={o,v:{...vw}};ec.style.cursor='grabbing';return}
+ if(tool==='room'&&E.s){const p=snapPt(toImg(...o));tmp={x1:p[0],y1:p[1],x2:p[0],y2:p[1]}}});
+ec.addEventListener('pointermove',e=>{const o=off(e);if(pts.has(e.pointerId))pts.set(e.pointerId,o);
+ if(pinch&&pts.size===2){const[a,b]=[...pts.values()],m=[(a[0]+b[0])/2,(a[1]+b[1])/2],z=Math.max(.05,Math.min(20,pinch.v.z*dist(a,b)/pinch.d));
+  vw={z,x:m[0]-(pinch.m[0]-pinch.v.x)*z/pinch.v.z,y:m[1]-(pinch.m[1]-pinch.v.y)*z/pinch.v.z};draw2();return}
+ if(panS){vw={...panS.v,x:panS.v.x+o[0]-panS.o[0],y:panS.v.y+o[1]-panS.o[1]};draw2();return}
+ hov=toImg(...o);if(tmp){const p=snapPt(hov);tmp.x2=p[0];tmp.y2=p[1]}draw2()});
+function edUp(e){const o=off(e);pts.delete(e.pointerId);
+ if(gesture){if(!pts.size){gesture=false;pinch=null}return}
+ if(panS){panS=null;ec.style.cursor=tool==='pan'?'grab':'crosshair';return}
+ if(tmp){const r=tmp;tmp=null;const w=Math.abs(r.x2-r.x1)/E.s,h=Math.abs(r.y2-r.y1)/E.s;
+  if(w>=.6&&h>=.6){edSnap();E.rooms.push({...r,name:'Комната '+(E.rooms.length+1),type:'live'});renderEdSide();setTimeout(()=>{const ins=edSide.querySelectorAll('.rm input');const i=ins[ins.length-1];if(i){i.focus();i.select()}},30)}
+  else if(w>0||h>0)toast('Комната слишком маленькая: протяните от угла до угла');draw2();return}
+ if(downAt&&dist(o,downAt.o)<7)edClick(toImg(...o));downAt=null}
+ec.addEventListener('pointerup',edUp);ec.addEventListener('pointercancel',e=>{pts.delete(e.pointerId);tmp=null;panS=null;if(!pts.size){gesture=false;pinch=null}draw2()});
+ec.addEventListener('wheel',e=>{e.preventDefault();const o=off(e),z=Math.max(.05,Math.min(20,vw.z*Math.exp(-e.deltaY*.0015)));vw={z,x:o[0]-(o[0]-vw.x)*z/vw.z,y:o[1]-(o[1]-vw.y)*z/vw.z};draw2()},{passive:false});
+ec.addEventListener('pointerleave',()=>{hov=null;draw2()});
+window.addEventListener('keydown',e=>{if(edEl.hidden)return;if(e.target.tagName==='INPUT'||e.target.tagName==='SELECT')return;
+ if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();edUndo();return}
+ if(e.key==='Escape'){chain=null;tmp=null;scaleTmp=null;renderEdSide();draw2()}});
+new ResizeObserver(()=>{if(!edEl.hidden)draw2()}).observe(ec);
+
+/* --- рисование --- */
+function draw2(){if(!E||edEl.hidden)return;const r=ec.getBoundingClientRect(),dpr=Math.min(devicePixelRatio||1,2),W=Math.round(r.width*dpr),H=Math.round(r.height*dpr);
+ if(ec.width!==W||ec.height!==H){ec.width=W;ec.height=H}
+ eg.setTransform(dpr,0,0,dpr,0,0);eg.clearRect(0,0,r.width,r.height);eg.save();eg.translate(vw.x,vw.y);eg.scale(vw.z,vw.z);
+ const px=v=>v/vw.z;
+ if(edImg&&edImg.complete&&edImg.naturalWidth){eg.globalAlpha=.9;eg.drawImage(edImg,0,0,E.imgW,E.imgH);eg.globalAlpha=1}
+ const delHover=tool==='del'&&hov?{op:hitOp(hov),w:nearWall(hov),r:hitRoom(hov)}:null;
+ // комнаты
+ E.rooms.forEach((rm,i)=>{const x1=Math.min(rm.x1,rm.x2),y1=Math.min(rm.y1,rm.y2),w=Math.abs(rm.x2-rm.x1),h=Math.abs(rm.y2-rm.y1);
+  const dead=delHover&&!delHover.op&&!delHover.w&&delHover.r===i;
+  eg.fillStyle=dead?'rgba(255,90,90,.25)':rm.type==='wet'?'rgba(80,160,255,.18)':rm.type==='tech'?'rgba(160,160,160,.2)':'rgba(0,207,255,.14)';eg.fillRect(x1,y1,w,h);
+  eg.strokeStyle=dead?'#ff5a5a':'rgba(0,207,255,.8)';eg.lineWidth=px(1.5);eg.setLineDash([px(6),px(4)]);eg.strokeRect(x1,y1,w,h);eg.setLineDash([]);
+  eg.font=`600 ${px(13)}px "Segoe UI",system-ui,sans-serif`;eg.textAlign='center';const tx=x1+w/2,ty=y1+h/2;
+  const lab=rm.name+(E.s?` · ${fmtM(w*h/E.s/E.s)} м²`:'');const tw=eg.measureText(lab).width;eg.fillStyle='rgba(15,17,21,.8)';eg.fillRect(tx-tw/2-px(6),ty-px(11),tw+px(12),px(20));eg.fillStyle='#e8edf3';eg.fillText(lab,tx,ty+px(4))});
+ // стены и проёмы
+ E.walls.forEach((w,i)=>{const dead=delHover&&!delHover.op&&delHover.w&&delHover.w.i===i;eg.strokeStyle=dead?'#ff5a5a':'rgba(240,244,248,.92)';eg.lineCap='square';
+  eg.lineWidth=E.s?Math.max(w.t*E.s,px(3)):px(6);eg.beginPath();eg.moveTo(...w.a);eg.lineTo(...w.b);eg.stroke();
+  const L=dist(w.a,w.b);if(!L)return;const ux=(w.b[0]-w.a[0])/L,uy=(w.b[1]-w.a[1])/L;
+  w.ops.forEach((o,j)=>{const h=o.w*E.s/2,dd=delHover&&delHover.op&&delHover.op.i===i&&delHover.op.j===j;eg.strokeStyle=dd?'#ff5a5a':o.type==='door'?'#ffb020':'#00cfff';eg.lineCap='butt';eg.lineWidth=Math.max(w.t*E.s,px(3))+px(3);
+   eg.beginPath();eg.moveTo(w.a[0]+ux*(o.c-h),w.a[1]+uy*(o.c-h));eg.lineTo(w.a[0]+ux*(o.c+h),w.a[1]+uy*(o.c+h));eg.stroke()})});
+ eg.fillStyle='#00cfff';for(const q of endpoints()){eg.beginPath();eg.arc(q[0],q[1],px(3.5),0,7);eg.fill()}
+ // предпросмотр стены
+ if(tool==='wall'&&chain&&hov){const last=chain[chain.length-1],q=snapPt(hov,last);eg.strokeStyle='rgba(0,207,255,.9)';eg.lineWidth=E.s?Math.max(wallT*E.s,px(3)):px(4);eg.setLineDash([px(8),px(6)]);eg.beginPath();eg.moveTo(...last);eg.lineTo(...q);eg.stroke();eg.setLineDash([]);
+  label(fmtM(dist(last,q)/E.s)+' м',(last[0]+q[0])/2,(last[1]+q[1])/2-px(14))}
+ if(tool==='wall'&&hov&&!chain){const q=snapPt(hov);eg.strokeStyle='#00cfff';eg.lineWidth=px(2);eg.beginPath();eg.arc(q[0],q[1],px(7),0,7);eg.stroke()}
+ // предпросмотр проёма
+ if((tool==='door'||tool==='win')&&hov){const nw=nearWall(hov);if(nw){const w=E.walls[nw.i],ow=tool==='door'?doorW:winW,h=ow*E.s/2,c=Math.max(h,Math.min(nw.L-h,nw.t)),ux=(w.b[0]-w.a[0])/nw.L,uy=(w.b[1]-w.a[1])/nw.L;
+  eg.strokeStyle=tool==='door'?'rgba(255,176,32,.7)':'rgba(0,207,255,.7)';eg.lineWidth=w.t*E.s+px(5);eg.lineCap='butt';eg.beginPath();eg.moveTo(w.a[0]+ux*(c-h),w.a[1]+uy*(c-h));eg.lineTo(w.a[0]+ux*(c+h),w.a[1]+uy*(c+h));eg.stroke()}}
+ // масштаб
+ const sp=scaleTmp?[...scaleTmp]:null;if(sp&&sp.length===1&&hov)sp.push(hov);
+ if(sp){eg.strokeStyle='#ff4fd8';eg.lineWidth=px(2.5);eg.beginPath();eg.moveTo(...sp[0]);if(sp[1])eg.lineTo(...sp[1]);eg.stroke();eg.fillStyle='#ff4fd8';for(const q of sp){eg.beginPath();eg.arc(q[0],q[1],px(5),0,7);eg.fill()}}
+ // комната в процессе
+ if(tmp){eg.fillStyle='rgba(0,207,255,.18)';eg.strokeStyle='#00cfff';eg.lineWidth=px(2);const x1=Math.min(tmp.x1,tmp.x2),y1=Math.min(tmp.y1,tmp.y2),w=Math.abs(tmp.x2-tmp.x1),h=Math.abs(tmp.y2-tmp.y1);eg.fillRect(x1,y1,w,h);eg.strokeRect(x1,y1,w,h);
+  if(E.s)label(`${fmtM(w/E.s)} × ${fmtM(h/E.s)} м`,x1+w/2,y1-px(14))}
+ eg.restore();
+ function label(t,x,y){eg.font=`700 ${px(13)}px "Segoe UI",system-ui,sans-serif`;eg.textAlign='center';const tw=eg.measureText(t).width;eg.fillStyle='rgba(15,17,21,.9)';eg.fillRect(x-tw/2-px(6),y-px(12),tw+px(12),px(20));eg.fillStyle='#00cfff';eg.fillText(t,x,y+px(3))}
+}
+
+/* --- боковая панель редактора --- */
+function renderEdSide(){if(!E)return;const nOps=E.walls.reduce((a,w)=>a+w.ops.length,0);
+ let h=`<h3>Шаги</h3><div class="steps"><span class="${E.s?'ok':''}">Масштаб${E.s?`: 1 м = ${Math.round(E.s)} px`:''}</span><span class="${E.walls.length?'ok':''}">Стены: ${E.walls.length}</span><span class="${nOps?'ok':''}">Двери и окна: ${nOps}</span><span class="${E.rooms.length?'ok':''}">Комнаты: ${E.rooms.length}</span></div>
+ <h3>Название</h3><input type="text" id="ed-title" value="${esc(E.title)}" maxlength="40">`;
+ if(tool==='scale'){h+=`<h3>Масштаб</h3>`;
+  if(scaleTmp&&scaleTmp.length===2){const d=dist(...scaleTmp);h+=`<div class="mut">Отрезок: ${Math.round(d)} px. Какая это длина по чертежу?</div><div class="row" style="margin-top:8px"><input type="number" id="ed-mm" placeholder="мм, например 4100" min="100" step="10" style="flex:1"><button class="btn gold" id="ed-mm-ok">Применить</button></div>`}
+  else h+=`<div class="mut">Найдите на чертеже размерную линию с подписью (например «4 100») и кликните по её концам.</div>`}
+ if(tool==='wall')h+=`<h3>Толщина стены</h3><div class="chips">${[[.4,'Наружная 40 см'],[.3,'30 см'],[.2,'20 см'],[.12,'Перегородка 12 см'],[.1,'10 см']].map(([v,n])=>`<button class="chip ${wallT===v?'on':''}" data-wt="${v}">${n}</button>`).join('')}</div>
+  <label class="tog">Только прямые углы<input type="checkbox" id="ed-ortho" ${ortho?'checked':''}></label>${chain?`<button class="btn" id="ed-endwall" style="margin-top:8px">Закончить стену</button>`:''}`;
+ if(tool==='door')h+=`<h3>Ширина двери</h3><div class="chips">${[[.8,'80 см'],[.9,'90 см'],[1.2,'120 см'],[1.4,'Двустворчатая 140']].map(([v,n])=>`<button class="chip ${doorW===v?'on':''}" data-dw="${v}">${n}</button>`).join('')}</div>`;
+ if(tool==='win')h+=`<h3>Ширина окна</h3><div class="chips">${[[.6,'60 см'],[.9,'90 см'],[1.2,'120 см'],[1.5,'150 см'],[1.8,'180 см'],[2.4,'240 см']].map(([v,n])=>`<button class="chip ${winW===v?'on':''}" data-ww="${v}">${n}</button>`).join('')}</div>`;
+ if(E.rooms.length||tool==='room')h+=`<h3>Комнаты</h3>${E.rooms.length?E.rooms.map((r,i)=>`<div class="rm"><input type="text" data-rn="${i}" value="${esc(r.name)}" maxlength="30"><select data-rt="${i}"><option value="live" ${r.type==='live'?'selected':''}>Жилая</option><option value="wet" ${r.type==='wet'?'selected':''}>Мокрая</option><option value="tech" ${r.type==='tech'?'selected':''}>Техн.</option></select><button data-rd="${i}" title="Удалить">✕</button></div>`).join(''):'<div class="mut">Пока нет комнат.</div>'}`;
+ h+=`<h3>Высота потолка</h3><div class="chips">${[2.5,2.7,2.8,3.0,3.2].map(v=>`<button class="chip ${E.H===v?'on':''}" data-hh="${v}">${fmtM(v)} м</button>`).join('')}</div>
+ <div class="note">Колесо мыши или два пальца — масштаб, «Рука» — сдвиг. Ctrl+Z — отменить.</div>`;
+ edSide.innerHTML=h}
+edSide.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+ if(b.id==='ed-mm-ok'){applyScale();return}
+ if(b.id==='ed-endwall'){chain=null;renderEdSide();draw2();return}
+ if(b.dataset.wt){wallT=+b.dataset.wt;renderEdSide();return}
+ if(b.dataset.dw){doorW=+b.dataset.dw;renderEdSide();return}
+ if(b.dataset.ww){winW=+b.dataset.ww;renderEdSide();return}
+ if(b.dataset.hh){E.H=+b.dataset.hh;renderEdSide();return}
+ if(b.dataset.rd){edSnap();E.rooms.splice(+b.dataset.rd,1);renderEdSide();draw2()}});
+edSide.addEventListener('input',e=>{const t=e.target;if(t.id==='ed-title')E.title=t.value;if(t.dataset.rn){E.rooms[+t.dataset.rn].name=t.value;draw2()}});
+edSide.addEventListener('change',e=>{const t=e.target;if(t.id==='ed-ortho')ortho=t.checked;if(t.dataset.rt){E.rooms[+t.dataset.rt].type=t.value;delete E.rooms[+t.dataset.rt].fl;delete E.rooms[+t.dataset.rt].wl;draw2()}});
+edSide.addEventListener('keydown',e=>{if(e.target.id==='ed-mm'&&e.key==='Enter')applyScale()});
+function applyScale(){const mm=parseFloat(($('ed-mm')||{}).value);if(!(mm>=100)){toast('Введите длину в миллиметрах, например 4100');return}
+ const d=dist(...scaleTmp);if(d<5){toast('Отрезок слишком короткий');return}edSnap();E.s=d/(mm/1000);scaleTmp=null;toast(`Масштаб задан: 1 м = ${Math.round(E.s)} px`);setTool('wall')}
+
+/* --- сборка 3D --- */
+$('ed-build').onclick=()=>{
+ if(!E.s){toast('Сначала задайте масштаб (шаг 1)');setTool('scale');return}
+ if(!E.walls.length){toast('Нарисуйте стены (шаг 2)');setTool('wall');return}
+ if(!E.rooms.length){toast('Отметьте хотя бы одну комнату (шаг 4), иначе не будет пола');setTool('room');return}
+ const plan=toPlan(E),key=edKey||('u'+Date.now().toString(36));PLANS[key]=plan;
+ if(!savePlans())toast('План открыт, но не сохранён: в браузере не хватило места');
+ closeEditor();lotKey=key;renderLots();openLot(key);
+ const b=document.querySelector('#modes [data-m="view"]');if(b&&mode!=='view')b.click();
+ setTimeout(()=>toast('3D готово. Отделка — в «Дизайнере», мебель — в «Мебели»'),400)};
+
 openLot('c70');requestAnimationFrame(loop);
-window.__ban={get S(){return S},rooms:()=>rooms,select,camera,controls,openLot};
+window.__ban={get S(){return S},get E(){return E},PLANS,rooms:()=>rooms,select,camera,controls,openLot};
 }
 </script>
 </body>
