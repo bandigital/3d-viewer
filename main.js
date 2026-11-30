@@ -321,7 +321,7 @@ function buildApartment() {
       position: new THREE.Vector3(r.at[0], 3.1, r.at[2]),
       view: { pos: new THREE.Vector3(...r.view), target: new THREE.Vector3(...r.at) },
     })),
-    home: { pos: new THREE.Vector3(-9, 11, 12), target: new THREE.Vector3(0, 0, 0) },
+    home: { pos: new THREE.Vector3(-6, 14.5, 11), target: new THREE.Vector3(0.5, 0, 0) },
   };
 }
 
@@ -423,7 +423,7 @@ function buildProduct() {
       { name: 'Oak legs', info: 'solid oak', position: new THREE.Vector3(0.38, 0.35, 0.4) },
       { name: 'Steel frame', info: 'powder-coated', position: new THREE.Vector3(-0.42, 0.55, 0.25) },
     ].map((h) => ({ ...h, view: { pos: h.position.clone().multiplyScalar(2.2).add(new THREE.Vector3(0.6, 0.4, 1.4)), target: h.position.clone().setY(h.position.y * 0.8) } })),
-    home: { pos: new THREE.Vector3(2.2, 1.6, 2.6), target: new THREE.Vector3(0.1, 0.5, 0) },
+    home: { pos: new THREE.Vector3(2.7, 1.9, 3.3), target: new THREE.Vector3(0.15, 0.45, 0) },
   };
 }
 
@@ -564,18 +564,19 @@ function buildHotspots(list) {
   const rooms = $('rooms');
   labels.innerHTML = '';
   rooms.innerHTML = '';
-  hotspots = list.map((h) => {
-    const el = document.createElement('div');
-    el.className = 'label';
-    el.textContent = h.name;
-    el.addEventListener('click', () => focusHotspot(h));
-    labels.appendChild(el);
+  hotspots = list.map((data) => {
+    const h = { ...data };
+    h.el = document.createElement('div');
+    h.el.className = 'label';
+    h.el.textContent = h.name;
+    h.el.addEventListener('click', () => focusHotspot(h));
+    labels.appendChild(h.el);
 
-    const btn = document.createElement('button');
-    btn.innerHTML = `<span>${h.name}</span><small>${h.info || ''}</small>`;
-    btn.addEventListener('click', () => focusHotspot(h));
-    rooms.appendChild(btn);
-    return { ...h, el, btn };
+    h.btn = document.createElement('button');
+    h.btn.innerHTML = `<span>${h.name}</span><small>${h.info || ''}</small>`;
+    h.btn.addEventListener('click', () => focusHotspot(h));
+    rooms.appendChild(h.btn);
+    return h;
   });
   if (list.length) {
     const all = document.createElement('button');
@@ -616,7 +617,7 @@ function clearSwatches() {
 
 function markActive(h) {
   [...$('rooms').children].forEach((b) => b.classList.remove('active'));
-  if (h) h.btn.classList.add('active');
+  if (h && h.btn) h.btn.classList.add('active');
 }
 
 function focusHotspot(h) {
