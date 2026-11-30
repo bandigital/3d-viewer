@@ -58,7 +58,12 @@ lines) and the axis origin (`o`).
 - `rooms`: `[name, x1, y1, x2, y2, floorFinish, wallFinish, area, 'wet' | 'tech']`
 - `furn`: `[type, cx, cy, rotation°, width_m, depth_m]` (rotation 0 = facing down the plan)
 
-Add a new plan by adding an entry with the same shape. Turn on «Сверка с исходным планом» to check the
+Users can digitize their own plan in the browser: **«+ Новый план»** opens a 2D editor over an uploaded
+image (scale from a known dimension → walls with snapping → doors and windows → rooms → «Построить 3D»).
+Such plans are saved in the browser (`localStorage`) and can be edited or deleted later. Built-in plans can
+be edited as a copy.
+
+To ship a plan with the site, add an entry with the same shape to `PLANS`. Turn on «Сверка с исходным планом» to check the
 model against the original image.
 
 ## 📬 Contact
