@@ -11,6 +11,7 @@
 </p>
 
 <p align="center"><b>Live demo:</b> <a href="https://bandigital.github.io/3d-viewer/">https://bandigital.github.io/3d-viewer/</a></p>
+<p align="center"><b>Planner:</b> <a href="https://bandigital.github.io/3d-viewer/planner/">https://bandigital.github.io/3d-viewer/planner/</a></p>
 
 ## 🧊 About
 
@@ -21,6 +22,7 @@ A web-based 3D viewer built with [Three.js](https://threejs.org). It runs in any
 - **Apartment** — 70 m² two-room apartment cutaway with furniture; click a room to fly the camera there
 - **Product** — lounge chair configurator with fabric colour swatches and hotspots
 - **Upload model** — open your own `.glb` / `.gltf` (button or drag & drop), Draco compression supported
+- **Floor-plan planner** (`/planner/`) — a 3D house generated from a 2D floor plan: change wall, floor, kitchen and facade finishes, move furniture with collision checks (walls, kitchen, other furniture; doorways stay passable)
 - Load a model by link: `?model=https://example.com/model.glb`
 - Orbit / zoom / pan, auto-rotate, wireframe, light & dark theme, PNG screenshot, fullscreen
 - Keyboard: `R` reset · `A` rotate · `W` wireframe · `B` theme · `S` screenshot · `F` fullscreen
@@ -39,10 +41,25 @@ python -m http.server 8000   # then open http://localhost:8000
 ## 📁 Structure
 
 ```
-index.html   layout and UI
-style.css    styles
-main.js      scenes, camera, loaders and controls
+index.html          layout and UI
+style.css           styles
+main.js             scenes, camera, loaders and controls
+planner/index.html  floor-plan → 3D planner (self-contained: UI, plan data, generator, finishes, furniture, collisions)
+planner/plans/      source floor-plan images (used for the plan overlay)
 ```
+
+## 🏠 Planner: how a plan becomes 3D
+
+Each plan in `PLANS` (inside `planner/index.html`) is the output of the recognition step: pixel
+coordinates taken from the floor-plan image plus a scale (`s`, pixels per metre, from the dimension
+lines) and the axis origin (`o`).
+
+- `walls`: `[x1, y1, x2, y2, thickness_px, [[from, to, 'door' | 'win'], ...]]`
+- `rooms`: `[name, x1, y1, x2, y2, floorFinish, wallFinish, area, 'wet' | 'tech']`
+- `furn`: `[type, cx, cy, rotation°, width_m, depth_m]` (rotation 0 = facing down the plan)
+
+Add a new plan by adding an entry with the same shape. Turn on «Сверка с исходным планом» to check the
+model against the original image.
 
 ## 📬 Contact
 
