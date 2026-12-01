@@ -107,6 +107,9 @@ button{font:inherit;color:inherit;cursor:pointer}
 }
 .sz{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
 .sz label{display:grid;gap:4px;font-size:12px;color:var(--mut)}
+.sl{display:grid;grid-template-columns:72px minmax(0,1fr) 84px;gap:8px;align-items:center;margin-bottom:6px;font-size:13px;color:var(--mut)}
+.sl input[type=range]{width:100%;height:34px;accent-color:var(--gold);margin:0}
+.sl input[type=number]{width:100%;font:inherit;font-size:16px;color:var(--ink);background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:10px;padding:6px 8px;min-height:40px}
 .sz input{width:100%;font:inherit;font-size:16px;color:var(--ink);background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:10px;padding:8px 10px;min-height:42px}
 /* свернутое меню: остаются только сцена, логотип и кнопки внизу */
 body.min #panel,body.min #lots,body.min #modes{display:none}
@@ -560,8 +563,18 @@ function buildItem(it){
 }
 function addOutline(it){const g=it.g,[fw,fd]=fp(it),w=fw+.08,d=fd+.08;const pts=[[-w/2,-d/2],[w/2,-d/2],[w/2,d/2],[-w/2,d/2]].map(p=>new THREE.Vector3(p[0],.025,p[1]));
  const ln=new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(pts),new THREE.LineBasicMaterial({color:ACC}));ln.name='sel';g.add(ln);
- const fill=new THREE.Mesh(new THREE.PlaneGeometry(w,d),new THREE.MeshBasicMaterial({color:ACC,transparent:true,opacity:.18,depthWrite:false}));fill.rotation.x=-Math.PI/2;fill.position.y=.02;fill.name='sel';g.add(fill)}
-function clearOutline(it){if(!it||!it.g)return;it.g.children.filter(c=>c.name==='sel').forEach(c=>{it.g.remove(c);c.geometry.dispose()})}
+ const fill=new THREE.Mesh(new THREE.PlaneGeometry(w,d),new THREE.MeshBasicMaterial({color:ACC,transparent:true,opacity:.18,depthWrite:false}));fill.rotation.x=-Math.PI/2;fill.position.y=.02;fill.name='sel';g.add(fill);
+ if(mode==='furn'&&!CAT[it.type].fixed)addHandles(it,fw,fd)}
+// четыре стрелки по сторонам: тянуть наружу — растёт в эту сторону, внутрь — уменьшается
+let arrowGeo=null;const arrowMat=new THREE.MeshBasicMaterial({color:ACC,depthTest:false,transparent:true,opacity:.95,side:THREE.DoubleSide}),hitMat=new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthTest:false,depthWrite:false});
+function addHandles(it,fw,fd){if(!arrowGeo){const sh=new THREE.Shape();sh.moveTo(.2,0);sh.lineTo(.06,.12);sh.lineTo(.06,.05);sh.lineTo(-.06,.05);sh.lineTo(-.06,-.05);sh.lineTo(.06,-.05);sh.lineTo(.06,-.12);sh.lineTo(.2,0);arrowGeo=new THREE.ShapeGeometry(sh);arrowGeo.rotateX(-Math.PI/2)}
+ const round=it.type==='diningRound';
+ for(const[axis,sign,ry]of[['w',1,0],['w',-1,Math.PI],['d',1,-Math.PI/2],['d',-1,Math.PI/2]]){if(round&&axis==='d')continue;
+  const h=new THREE.Group();h.name='sel';h.rotation.y=ry;h.position.set(axis==='w'?sign*(fw/2+.16):0,.06,axis==='d'?sign*(fd/2+.16):0);
+  const a=new THREE.Mesh(arrowGeo,arrowMat);a.renderOrder=20;a.userData.handle={axis,sign};h.add(a);
+  const hit=new THREE.Mesh(new THREE.CircleGeometry(.26,16).rotateX(-Math.PI/2),hitMat);hit.position.x=.08;hit.userData.handle={axis,sign};h.add(hit);
+  it.g.add(h)}}
+function clearOutline(it){if(!it||!it.g)return;it.g.children.filter(c=>c.name==='sel').forEach(c=>{it.g.remove(c);c.traverse(o=>{if(o.geometry&&o.geometry!==arrowGeo)o.geometry.dispose()})})}
 
 /* ================================================================ 5. СОСТОЯНИЕ */
 let lotKey='c70', mode='view', S, sel={kind:null}, hist=[], uid=1;
@@ -599,7 +612,7 @@ function toast(t){const e=$('toast');e.textContent=t;e.classList.add('show');cle
 function renderLots(){$('lots').innerHTML=Object.entries(PLANS).map(([k,p])=>`<button data-k="${esc(k)}" class="${k===lotKey?'on':''}">${esc(p.title)}<small>${esc(p.unit)} · ${esc(p.area)}</small></button>`).join('')+`<button class="new" data-new="1" title="Оцифровать свой чертёж">+ Новый план<small>из картинки</small></button>`}
 renderLots();
 $('lots').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.new){openEditor(null);return}if(b.dataset.k!==lotKey)openLot(b.dataset.k)};
-$('modes').onclick=e=>{const b=e.target.closest('button');if(!b)return;mode=b.dataset.m;document.querySelectorAll('#modes button').forEach(x=>x.classList.toggle('on',x===b));if(mode!=='furn'){clearOutline(selected);selected=null}hideCard();renderPanel();renderLabels()};
+$('modes').onclick=e=>{const b=e.target.closest('button');if(!b)return;mode=b.dataset.m;document.querySelectorAll('#modes button').forEach(x=>x.classList.toggle('on',x===b));if(mode!=='furn'){clearOutline(selected);selected=null}else if(selected){clearOutline(selected);addOutline(selected)}hideCard();renderPanel();renderLabels()};
 
 function swatches(group,cur,act){return `<div class="sw">${Object.entries(FIN).filter(([k,f])=>f.g===group).map(([k,f])=>`<button data-act="${act}" data-v="${k}" class="${k===cur?'on':''}"><i style="${thumb(k)}"></i>${esc(f.n)}</button>`).join('')}</div>`}
 function renderPanel(){
@@ -636,7 +649,9 @@ function renderPanel(){
  panel.innerHTML=h;
 }
 function sizeBlock(it){const c=CAT[it.type];if(c.fixed)return '';const round=it.type==='diningRound';
- return `<h3>Размер</h3><div class="sz"><label>${round?'Диаметр':'Ширина'}, см<input type="number" inputmode="numeric" data-sz="w" value="${Math.round(it.w*100)}" min="30" max="800" step="5"></label>${round?'':`<label>Глубина, см<input type="number" inputmode="numeric" data-sz="d" value="${Math.round(it.d*100)}" min="20" max="300" step="5"></label>`}</div>
+ const row=(ax,label,v,min,max)=>`<div class="sl"><span>${label}</span><input type="range" data-sl="${ax}" min="${min}" max="${max}" step="1" value="${v}" aria-label="${label}, см"><input type="number" inputmode="numeric" data-sz="${ax}" value="${v}" min="${min}" max="${max}" step="1" aria-label="${label}, см"></div>`;
+ return `<h3>Размер, см</h3>${row('w',round?'Диаметр':'Ширина',Math.round(it.w*100),30,round?250:Math.max(600,Math.ceil(it.w*100)))}${round?'':row('d','Глубина',Math.round(it.d*100),20,300)}
+ <div class="note" style="margin-top:4px">Или тяните голубые стрелки на самом предмете: наружу — больше в эту сторону, внутрь — меньше.</div>
  <div class="row" style="margin-top:8px"><button class="btn gold" data-act="fitwall">↔ На всю стену</button><button class="btn" data-act="szreset">Стандартный размер</button></div>
  <div class="note">«На всю стену» растягивает предмет по ширине до ближайших стен или мебели. Сквозь стены размер не увеличится.</div>`}
 function itemColorBlock(it){const c=CAT[it.type],cols=COLORS[c.cs];
@@ -669,7 +684,15 @@ panel.addEventListener('click',e=>{
  if(a==='resetfurn'){pushHist();selected=null;S.items=defaultState().items;rebuildItems();save();renderPanel();toast('Расстановка как на плане');return}
  if(a==='clearfurn'){pushHist();selected=null;S.items=[];rebuildItems();save();renderPanel();return}
 });
-panel.addEventListener('change',e=>{const a=e.target.dataset.act;if(a==='overlay'){viewOpts.overlay=e.target.checked;applyView()}if(a==='cut'){viewOpts.cut=e.target.checked;applyView()}if(e.target.dataset.sz&&selected){const v=parseFloat(e.target.value)/100;if(!(v>0)){renderPanel();return}const k=e.target.dataset.sz;resizeSel(k==='w'?v:selected.w,k==='d'?v:selected.d);return}
+let slG=null;
+panel.addEventListener('input',e=>{const t=e.target;if(!t.dataset.sl||!selected)return;const it=selected,ax=t.dataset.sl,v=Math.round(+t.value)/100;
+ if(!slG)slG={base:hits(it,it.x,it.z,it.rot),pushed:false};
+ const nw=ax==='w'?v:it.w,nd=it.type==='diningRound'?nw:(ax==='d'?v:it.d),ow=it.w,od=it.d;
+ it.w=nw;it.d=nd;const h=hits(it,it.x,it.z,it.rot),ok=isSub(h,slG.base)&&inB(it.x,it.z);it.w=ow;it.d=od;
+ if(!ok){blocked(h,it,'Не помещается, мешает: ');t.value=Math.round((ax==='w'?it.w:it.d)*100);return}
+ if(!slG.pushed){pushHist();slG.pushed=true}it.w=nw;it.d=nd;refreshItem(it);
+ const num=panel.querySelector(`[data-sz="${ax}"]`);if(num)num.value=Math.round(v*100)});
+panel.addEventListener('change',e=>{const a=e.target.dataset.act;if(e.target.dataset.sl){slG=null;save();renderPanel();return}if(a==='overlay'){viewOpts.overlay=e.target.checked;applyView()}if(a==='cut'){viewOpts.cut=e.target.checked;applyView()}if(e.target.dataset.sz&&selected){const v=parseFloat(e.target.value)/100;if(!(v>0)){renderPanel();return}const k=e.target.dataset.sz;resizeSel(k==='w'?v:selected.w,k==='d'?v:selected.d);return}
  if(a==='col'){colOn=e.target.checked;toast(colOn?'Проверка столкновений включена':'Проверка выключена: мебель ставится свободно')}});
 function applyView(){overlay.visible=viewOpts.overlay;const w=house.getObjectByName('walls');w.scale.y=viewOpts.cut?.4:1;uppers.forEach(u=>u.visible=!viewOpts.cut)}
 
@@ -681,7 +704,7 @@ const hits=(it,x,z,rot)=>colOn?collisions(it,x,z,rot,S.items,obstacles):new Set(
 function nameOf(id){if(id[0]==='i'){const o=S.items.find(o=>'i'+o.id===id);return o?CAT[o.type].n.toLowerCase():'мебель'}const o=obstacles.find(o=>o.id===id);return o?o.name:'препятствие'}
 function inB(x,z){const b=bounds,m=.1,pad=P.terrace?(toM(P.terrace.rect[2],0)[0]-b.x2):0;return x>=b.x1+m&&x<=b.x2+pad-m&&z>=b.z1+m&&z<=b.z2-m}
 function freeSpot(it,x0,z0,rot,allow=new Set(),maxR=4){for(let r=0;r<=maxR+1e-9;r+=.1){const n=r<.05?1:Math.ceil(2*Math.PI*r/.1);for(let k=0;k<n;k++){const a=k/n*Math.PI*2,x=snap(x0+Math.cos(a)*r),z=snap(z0+Math.sin(a)*r);if(inB(x,z)&&isSub(hits(it,x,z,rot),allow))return[x,z]}}return null}
-function setOutline(it,c){if(it&&it.g)it.g.children.forEach(o=>{if(o.name==='sel')o.material.color.set(c)})}
+function setOutline(it,c){if(it&&it.g)it.g.children.forEach(o=>{if(o.name==='sel'&&o.material)o.material.color.set(c)})}
 let blockT=0,blockTO;
 function blocked(ids,it,prefix='Мешает: '){setOutline(it,RED);clearTimeout(blockTO);blockTO=setTimeout(()=>setOutline(it,ACC),700);const now=performance.now();if(ids&&ids.size&&now-blockT>1200){blockT=now;toast(prefix+[...new Set([...ids].map(nameOf))].join(', '))}}
 // шаг за шагом к цели, со скольжением вдоль препятствий — предмет не «проскакивает» сквозь стену
@@ -723,19 +746,32 @@ const ray=new THREE.Raycaster(),ndc=new THREE.Vector2(),floorPlane=new THREE.Pla
 function setRay(e){const r=canvas.getBoundingClientRect();ndc.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);ray.setFromCamera(ndc,camera)}
 function itemHit(e){setRay(e);const h=ray.intersectObjects(itemsG.children,true)[0];if(!h)return null;let o=h.object;while(o&&!o.userData.item)o=o.parent;return o?o.userData.item:null}
 function floorPt(e){setRay(e);const p=new THREE.Vector3();return ray.ray.intersectPlane(floorPlane,p)?p:null}
-let down=null,drag=null;
+let down=null,drag=null,hdrag=null;
+// одна сторона предмета следует за пальцем, противоположная стоит на месте
+function handleMove(e){const p=floorPt(e);if(!p)return;const it=hdrag.it,a=it.rot*Math.PI/180,sg=hdrag.sign,round=it.type==='diningRound';
+ const dir=hdrag.axis==='w'?[Math.cos(a)*sg,-Math.sin(a)*sg]:[Math.sin(a)*sg,Math.cos(a)*sg];
+ const cur=hdrag.axis==='w'?it.w:it.d,F=[it.x-dir[0]*cur/2,it.z-dir[1]*cur/2],lim=hdrag.axis==='w'?[.3,8]:[.2,3];
+ const want=clamp(Math.round(((p.x-F[0])*dir[0]+(p.z-F[1])*dir[1])*100)/100,lim[0],round?2.5:lim[1]);if(Math.abs(want-cur)<.005)return;
+ const at=s=>{const ow=it.w,od=it.d;if(hdrag.axis==='w'||round)it.w=s;if(hdrag.axis==='d'||round)it.d=s;const cx=F[0]+dir[0]*s/2,cz=F[1]+dir[1]*s/2,h=hits(it,cx,cz,it.rot),ok=inB(cx,cz)&&isSub(h,hdrag.base);it.w=ow;it.d=od;return{ok,cx,cz,h}};
+ let s=want,r=at(s);
+ if(!r.ok){const bl=r.h;r=null;for(s=Math.round((want-.01)*100)/100;s>cur+.001;s=Math.round((s-.01)*100)/100){const q=at(s);if(q.ok){r=q;break}}blocked(bl,it,'Дальше нельзя, мешает: ');if(!r)return}
+ if(!hdrag.moved){pushHist();hdrag.moved=true}
+ if(hdrag.axis==='w'||round)it.w=s;if(hdrag.axis==='d'||round)it.d=s;it.x=r.cx;it.z=r.cz;refreshItem(it);
+ showCardAt(e,`${round?'Диаметр':hdrag.axis==='w'?'Ширина':'Глубина'} ${Math.round(s*100)} см`,`${Math.round(it.w*100)} × ${Math.round(it.d*100)} см`)}
 canvas.addEventListener('pointerdown',e=>{
  down={x:e.clientX,y:e.clientY,t:performance.now()};
+ if(mode==='furn'&&selected&&selected.g&&!CAT[selected.type].fixed){setRay(e);const hs=[];selected.g.traverse(o=>{if(o.userData.handle)hs.push(o)});const hh=ray.intersectObjects(hs,false)[0];
+  if(hh){const it=selected,hd=hh.object.userData.handle;hdrag={it,axis:hd.axis,sign:hd.sign,base:hits(it,it.x,it.z,it.rot),moved:false};controls.enabled=false;e.stopImmediatePropagation();try{canvas.setPointerCapture(e.pointerId)}catch(_){}return}}
  if(mode==='furn'){const it=itemHit(e);if(it){if(it!==selected)select(it);const p=floorPt(e);if(p){drag={it,ox:p.x-it.x,oz:p.z-it.z,moved:false,base:hits(it,it.x,it.z,it.rot)};controls.enabled=false;e.stopImmediatePropagation();try{canvas.setPointerCapture(e.pointerId)}catch(_){}}}}
 },{capture:true});
-canvas.addEventListener('pointermove',e=>{if(!drag)return;const p=floorPt(e);if(!p)return;
+canvas.addEventListener('pointermove',e=>{if(hdrag){handleMove(e);return}if(!drag)return;const p=floorPt(e);if(!p)return;
  const it=drag.it,tx=snap(p.x-drag.ox),tz=snap(p.z-drag.oz);if(tx===it.x&&tz===it.z)return;
  const r=stepMove(it,tx,tz,drag.base);
  if(r.x!==it.x||r.z!==it.z){if(!drag.moved){pushHist();drag.moved=true}it.x=r.x;it.z=r.z;it.g.position.set(it.x,0,it.z);
   const now=hits(it,it.x,it.z,it.rot);drag.base=new Set([...drag.base].filter(i=>now.has(i)))}
  if(r.bl)blocked(r.bl,it)});
 const endDrag=e=>{if(drag){if(drag.moved)save();drag=null;controls.enabled=true}};
-canvas.addEventListener('pointerup',e=>{const wasTap=down&&Math.hypot(e.clientX-down.x,e.clientY-down.y)<7&&performance.now()-down.t<600;const dragged=drag&&drag.moved;endDrag(e);if(wasTap&&!dragged)tap(e)});
+canvas.addEventListener('pointerup',e=>{if(hdrag){if(hdrag.moved)save();hdrag=null;controls.enabled=true;renderPanel();return}const wasTap=down&&Math.hypot(e.clientX-down.x,e.clientY-down.y)<7&&performance.now()-down.t<600;const dragged=drag&&drag.moved;endDrag(e);if(wasTap&&!dragged)tap(e)});
 canvas.addEventListener('pointercancel',endDrag);
 
 function tap(e){
