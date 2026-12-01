@@ -105,6 +105,9 @@ button{font:inherit;color:inherit;cursor:pointer}
  .tools{bottom:calc(42vh + 16px);left:8px}
  .sw{grid-template-columns:repeat(5,minmax(0,1fr))}
 }
+.sz{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+.sz label{display:grid;gap:4px;font-size:12px;color:var(--mut)}
+.sz input{width:100%;font:inherit;font-size:16px;color:var(--ink);background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:10px;padding:8px 10px;min-height:42px}
 /* свернутое меню: остаются только сцена, логотип и кнопки внизу */
 body.min #panel,body.min #lots,body.min #modes{display:none}
 body.min .tools{bottom:8px}
@@ -164,6 +167,7 @@ body.nolbl #labels{display:none}
   <button data-a="l" title="Повернуть −15° (Q)">↺</button>
   <button data-a="r90" title="Повернуть на 90° (R)">90°</button>
   <button data-a="r" title="Повернуть +15° (E)">↻</button>
+  <button data-a="fit" title="На всю стену">↔</button>
   <button data-a="dup" title="Копия">⧉</button>
   <button data-a="del" title="Удалить (Del)">✕</button>
  </div>
@@ -226,7 +230,7 @@ const PLANS = {
   kitchen:{rect:[726,258,806,712],side:'e',sink:430,hob:600},
   porch:{rect:[708,1180,1315,1405],steps:[[748,1180,1275,1365],[788,1180,1235,1325]],posts:[[814,1273],[1209,1273]]},
   furn:[
-   ['diningRound',522,470,0,1.2,1.2],
+   ['diningRound',522,500,0,1.2,1.2],
    ['sofaCorner',432,903,0,2.0,3.0],
    ['cabinet',779,1010,-90,1.78,0.4],
    ['cabinet',298,394,90,2.06,0.4],
@@ -239,7 +243,7 @@ const PLANS = {
    ['bath',1694,830,0,0.8,1.7],
    ['vanity',1716,1032,-90,1.3,0.5],
    ['toilet',1545,1075,90],['toilet',1545,995,90],
-   ['toilet',1440,1080,180],['sink',1384,1000,90],
+   ['toilet',1440,1080,180],['sink',1384,1025,90],
    ['wardrobe',1000,1010,-90,1.78,0.6],
    ['boiler',1300,925,0],
    ['plant',690,1090,0]
@@ -342,6 +346,7 @@ const COLORS = {
  fabric:[['Лён','#d6cdbd'],['Серый велюр','#8b8e93'],['Изумруд','#2f5c4f'],['Горчица','#c39a36'],['Терракота','#b3643f'],['Синий','#2c3b58'],['Графит','#3a3c40'],['Пудра','#d8b4ac']],
  cabinet:[['Белый','#efede8'],['Дуб','#b8895a'],['Орех','#6b4630'],['Графит','#3e4146'],['Шалфей','#9eab92'],['Синий','#26334b']],
  wood:[['Дуб','#b8895a'],['Белёный дуб','#d8c7ab'],['Орех','#6b4630'],['Чёрный','#2a2a2c']],
+ kitchen:[],
  none:[]
 };
 const PRESETS = [
@@ -473,13 +478,15 @@ const CAT = {
  sofa:{n:'Диван',w:2.2,d:.95,cs:'fabric',c:'#8b8e93'}, sofaCorner:{n:'Угловой диван',w:2.0,d:2.8,cs:'fabric',c:'#d6cdbd'},
  armchair:{n:'Кресло',w:.85,d:.85,cs:'fabric',c:'#2f5c4f'}, coffeeTable:{n:'Журнальный столик',w:1.1,d:.6,cs:'wood',c:'#b8895a'},
  diningRound:{n:'Круглый стол + 6 стульев',w:1.2,d:1.2,cs:'fabric',c:'#d6cdbd'}, diningRect:{n:'Обеденный стол + стулья',w:.9,d:1.8,cs:'fabric',c:'#8b8e93'},
+ kitchenBase:{n:'Кухня: нижние модули',w:2.4,d:.6,cs:'kitchen'}, kitchenUpper:{n:'Кухня: верхние шкафы',w:2.4,d:.35,cs:'kitchen'},
+ kitchenTall:{n:'Кухня: пенал / холодильник',w:.6,d:.62,cs:'kitchen'}, kitchenIsland:{n:'Кухонный остров',w:1.8,d:.9,cs:'kitchen'},
  bedDouble:{n:'Кровать 160',w:1.6,d:2.05,cs:'fabric',c:'#8b8e93'}, bedSingle:{n:'Кровать 90',w:.9,d:2.0,cs:'fabric',c:'#c0cfd9'},
  nightstand:{n:'Прикроватная тумба',w:.5,d:.4,cs:'wood',c:'#b8895a'}, wardrobe:{n:'Шкаф',w:2.0,d:.6,cs:'cabinet',c:'#efede8'},
- desk:{n:'Письменный стол',w:1.3,d:.6,cs:'cabinet',c:'#efede8'}, chair:{n:'Стул',w:.48,d:.5,cs:'fabric',c:'#3a3c40'},
+ desk:{n:'Письменный стол',w:1.3,d:.6,cs:'cabinet',c:'#efede8'}, chair:{n:'Стул',w:.48,d:.5,cs:'fabric',c:'#3a3c40',fixed:1},
  cabinet:{n:'Комод',w:1.2,d:.45,cs:'cabinet',c:'#efede8'}, tvUnit:{n:'ТВ-тумба',w:1.8,d:.42,cs:'cabinet',c:'#3e4146'},
- plant:{n:'Растение',w:.5,d:.5,cs:'none'}, rug:{n:'Ковёр',w:2.0,d:1.4,cs:'fabric',c:'#d8b4ac'},
- bath:{n:'Ванна',w:.8,d:1.7,cs:'none'}, shower:{n:'Душевая',w:.9,d:.9,cs:'none'}, toilet:{n:'Унитаз',w:.4,d:.6,cs:'none'},
- sink:{n:'Раковина',w:.5,d:.42,cs:'none'}, vanity:{n:'Тумба с раковиной',w:1.0,d:.5,cs:'cabinet',c:'#efede8'}, boiler:{n:'Котёл',w:.45,d:.35,cs:'none'}
+ plant:{n:'Растение',w:.5,d:.5,cs:'none',fixed:1}, rug:{n:'Ковёр',w:2.0,d:1.4,cs:'fabric',c:'#d8b4ac'},
+ bath:{n:'Ванна',w:.8,d:1.7,cs:'none'}, shower:{n:'Душевая',w:.9,d:.9,cs:'none'}, toilet:{n:'Унитаз',w:.4,d:.6,cs:'none',fixed:1},
+ sink:{n:'Раковина',w:.5,d:.42,cs:'none',fixed:1}, vanity:{n:'Тумба с раковиной',w:1.0,d:.5,cs:'cabinet',c:'#efede8'}, boiler:{n:'Котёл',w:.45,d:.35,cs:'none',fixed:1}
 };
 
 /* ================================================================ 4б. СТОЛКНОВЕНИЯ (чистая геометрия, без three.js)
@@ -490,19 +497,23 @@ const CAT = {
 const FP={diningRound:(w,d)=>[w+1.06,w+1.06],diningRect:(w,d)=>d>=w?[w+1.0,d]:[w,d+1.0]};
 const fp=it=>(FP[it.type]||((w,d)=>[w,d]))(it.w,it.d);
 const NOCOL=new Set(['rug']);
+const FLOAT=new Set(['kitchenUpper']); // висят на стене: проверяются только со стенами
 function obb(cx,cz,hx,hz,a){const c=Math.cos(a),s=Math.sin(a);return{c:[cx,cz],u:[[c,-s],[s,c]],h:[hx,hz]}}
 function hitOBB(A,B){const dx=B.c[0]-A.c[0],dz=B.c[1]-A.c[1],r=(O,n)=>O.h[0]*Math.abs(O.u[0][0]*n[0]+O.u[0][1]*n[1])+O.h[1]*Math.abs(O.u[1][0]*n[0]+O.u[1][1]*n[1]);for(const n of[...A.u,...B.u])if(Math.abs(dx*n[0]+dz*n[1])>=r(A,n)+r(B,n))return false;return true}
 function itemOBB(it,x=it.x,z=it.z,rot=it.rot){const[w,d]=fp(it);return obb(x,z,Math.max(.05,w/2-.02),Math.max(.05,d/2-.02),rot*Math.PI/180)}
 function wallGeom(P,w){const m=(x,y)=>[(x-P.o[0])/P.s,(y-P.o[1])/P.s],H=P.H;const[x1,z1]=m(w[0],w[1]),[x2,z2]=m(w[2],w[3]),T=w[4]/P.s,ops=(w[5]||[]).slice().sort((a,b)=>a[0]-b[0]);
  const horiz=Math.abs(w[2]-w[0])>Math.abs(w[3]-w[1]),a0=horiz?w[0]:w[1];const dx=x2-x1,dz=z2-z1,len=Math.hypot(dx,dz),ux=dx/len,uz=dz/len,rot=-Math.atan2(uz,ux);
- const segs=[];let cur=0;for(const o of ops){const f=(o[0]-a0)/P.s,t=(o[1]-a0)/P.s;if(f>cur)segs.push([cur,f,0,H]);if(o[2]==='door')segs.push([f,t,2.1,H]);else{segs.push([f,t,0,.85]);segs.push([f,t,2.15,H]);segs.push([f,t,.85,2.15,'glass'])}cur=t}
+ const segs=[];let cur=0;for(const o of ops){const f=(o[0]-a0)/P.s,t=(o[1]-a0)/P.s;if(f>cur)segs.push([cur,f,0,H]);if(o[2]==='door')segs.push([f,t,2.1,H,null,'door']);else{segs.push([f,t,0,.85]);segs.push([f,t,2.15,H]);segs.push([f,t,.85,2.15,'glass'])}cur=t}
  if(cur<len)segs.push([cur,len,0,H]);return{x1,z1,ux,uz,rot,T,len,segs}}
 function computeObstacles(P){const m=(x,y)=>[(x-P.o[0])/P.s,(y-P.o[1])/P.s],out=[];
- for(const w of P.walls){const g=wallGeom(P,w);for(const s of g.segs){if(s[2]>0||s[4])continue;const l=s[1]-s[0],mid=s[0]+l/2;out.push({id:'w'+out.length,name:'стена',o:obb(g.x1+g.ux*mid,g.z1+g.uz*mid,l/2,g.T/2,g.rot)})}}
+ for(const w of P.walls){const g=wallGeom(P,w);for(const s of g.segs){const l=s[1]-s[0],mid=s[0]+l/2,cx=g.x1+g.ux*mid,cz=g.z1+g.uz*mid;
+  // перед дверью оставляем проход 70 см с обеих сторон, чтобы мебель её не загораживала
+  if(s[5]==='door'){out.push({id:'d'+out.length,name:'проход к двери',o:obb(cx,cz,l/2,g.T/2+.7,g.rot)});continue}
+  if(s[2]>0||s[4])continue;out.push({id:'w'+out.length,name:'стена',o:obb(cx,cz,l/2,g.T/2,g.rot)})}}
  if(P.kitchen){const[x1,z1]=m(P.kitchen.rect[0],P.kitchen.rect[1]),[x2,z2]=m(P.kitchen.rect[2],P.kitchen.rect[3]);out.push({id:'k',name:'кухня',o:obb((x1+x2)/2,(z1+z2)/2,(x2-x1)/2,(z2-z1)/2,0)})}
  for(const p of[...((P.porch&&P.porch.posts)||[]),...((P.terrace&&P.terrace.posts)||[])]){const[x,z]=m(p[0],p[1]);out.push({id:'p'+out.length,name:'опора',o:obb(x,z,.075,.075,0)})}
  return out}
-function collisions(it,x,z,rot,items,obst){const out=new Set();if(NOCOL.has(it.type))return out;const A=itemOBB(it,x,z,rot);for(const ob of obst)if(hitOBB(A,ob.o))out.add(ob.id);for(const o of items){if(o===it||NOCOL.has(o.type))continue;if(hitOBB(A,itemOBB(o)))out.add('i'+o.id)}return out}
+function collisions(it,x,z,rot,items,obst){const out=new Set();if(NOCOL.has(it.type))return out;const A=itemOBB(it,x,z,rot);for(const ob of obst)if(hitOBB(A,ob.o))out.add(ob.id);if(!FLOAT.has(it.type))for(const o of items){if(o===it||NOCOL.has(o.type)||FLOAT.has(o.type))continue;if(hitOBB(A,itemOBB(o)))out.add('i'+o.id)}return out}
 const isSub=(a,b)=>{for(const x of a)if(!b.has(x))return false;return true};
 //</pure>
 function Bx(g,w,h,d,m,x=0,y=0,z=0,r=0){const geo=r?new RoundedBoxGeometry(w,h,d,2,Math.min(r,w/2-.001,h/2-.001,d/2-.001)):new THREE.BoxGeometry(w,h,d);const me=new THREE.Mesh(geo,m);me.position.set(x,y+h/2,z);me.castShadow=me.receiveShadow=true;g.add(me);return me}
@@ -531,6 +542,10 @@ const BUILD = {
  toilet(g,w,d,f){Bx(g,.36,.4,.46,M.white,0,0,.06,.12);Bx(g,.38,.38,.16,M.white,0,.32,-d/2+.08,.03)},
  sink(g,w,d,f){Cy(g,.07,.1,.72,M.white,0,0,-.05);Bx(g,w,.15,d,M.white,0,.72,0,.05);Bx(g,w*.8,.6,.02,M.mirror,0,1.1,-d/2+.01)},
  vanity(g,w,d,f){Bx(g,w,.5,d,f,0,.3,0);Bx(g,w,.04,d,M.white,0,.8,0);const n=w>1.1?2:1;for(let i=0;i<n;i++){Cy(g,.17,.15,.012,M.water,-w/2+w*(i+.5)/n,.835,0);Bx(g,.03,.2,.03,M.metal,-w/2+w*(i+.5)/n,.84,-d/2+.08)}Bx(g,w*.92,.8,.02,M.mirror,0,1.1,-d/2+.01)},
+ kitchenBase(g,w,d,f){const F=kitchenMats.front,C=kitchenMats.counter;Bx(g,w-.04,.1,d-.06,M.dark,0,0,-.03);Bx(g,w,.76,d,F,0,.1,0);Bx(g,w+.02,.04,d+.03,C,0,.86,.015);const n=Math.max(1,Math.round(w/.6));for(let i=1;i<n;i++)Bx(g,.006,.74,.01,M.dark,-w/2+w*i/n,.11,d/2);for(let i=0;i<n;i++)Bx(g,.25,.015,.02,M.metal,-w/2+w*(i+.5)/n,.78,d/2+.01);if(w>=1.2)Bx(g,.5,.012,.42,M.metal,-w/4,.9,0);if(w>=1.8)Bx(g,.58,.008,.5,M.screen,w/4,.9,0)},
+ kitchenIsland(g,w,d,f){const F=kitchenMats.front,C=kitchenMats.counter;Bx(g,w-.06,.1,d-.06,M.dark,0,0,0);Bx(g,w-.04,.76,d-.04,F,0,.1,0);Bx(g,w+.04,.04,d+.04,C,0,.86,0)},
+ kitchenUpper(g,w,d,f){const F=kitchenMats.front;Bx(g,w,.72,d,F,0,1.45,0);const n=Math.max(1,Math.round(w/.6));for(let i=1;i<n;i++)Bx(g,.006,.7,.01,M.dark,-w/2+w*i/n,1.46,d/2);for(let i=0;i<n;i++)Bx(g,.015,.2,.02,M.metal,-w/2+w*(i+.5)/n+.1*(w/n),1.5,d/2+.01)},
+ kitchenTall(g,w,d,f){const F=kitchenMats.front;Bx(g,w-.04,.1,d-.06,M.dark,0,0,-.03);Bx(g,w,2.0,d,F,0,.1,0);Bx(g,w-.02,.006,.01,M.dark,0,1.0,d/2);Bx(g,.015,.5,.02,M.metal,w/2-.06,1.25,d/2+.01);Bx(g,.015,.3,.02,M.metal,w/2-.06,.6,d/2+.01)},
  boiler(g,w,d,f){Bx(g,w,.75,d,M.white,0,1.1,0,.02);for(const x of[-.12,0,.12])Cy(g,.02,.02,1.1,M.metal,x,0,-d/2+.05,10)}
 };
 let selected=null;
@@ -602,7 +617,7 @@ function renderPanel(){
   h=`<h2>Режим дизайнера</h2><div class="mut">Коснитесь стены, пола или кухни в 3D — или выберите ниже.</div>
   <h3>Готовые стили</h3><div class="chips">${PRESETS.map((p,i)=>`<button class="chip" data-act="preset" data-v="${i}">${esc(p.n)}</button>`).join('')}</div>
   <h3>Что меняем</h3><div class="chips">${rooms.map((r,i)=>`<button class="chip ${k==='room'&&sel.i===i?'on':''}" data-act="selroom" data-v="${i}">${esc(r.name)}</button>`).join('')}
-   ${P.kitchen?`<button class="chip ${k==='front'||k==='counter'?'on':''}" data-act="selk" data-v="front">Кухня</button>`:''}<button class="chip ${k==='ext'?'on':''}" data-act="selk" data-v="ext">Фасад дома</button></div>`;
+   ${(P.kitchen||S.items.some(i=>i.type.startsWith('kitchen')))?`<button class="chip ${k==='front'||k==='counter'?'on':''}" data-act="selk" data-v="front">Кухня</button>`:''}<button class="chip ${k==='ext'?'on':''}" data-act="selk" data-v="ext">Фасад дома</button></div>`;
   if(k==='room'){const f=S.fin.rooms[sel.i];h+=`<div class="info"><b>${esc(rooms[sel.i].name)}</b><span class="mut">Стены: ${esc(FIN[f.wall].n)} · Пол: ${esc(FIN[f.floor].n)}</span></div>
    <label class="tog">Применить ко всем комнатам<input type="checkbox" id="allrooms"></label>
    <h3>Стены</h3>${swatches('wall',f.wall,'wall')}<h3>Пол</h3>${swatches('floor',f.floor,'floor')}`}
@@ -612,7 +627,7 @@ function renderPanel(){
  } else {
   h=`<h2>Мебель</h2><div class="mut">Перетаскивайте предметы пальцем или мышью: сквозь стены и другую мебель они не пройдут, в дверные проёмы — пройдут. Q/E — поворот, Del — удалить.</div>`;
   if(selected){const c=CAT[selected.type];h+=`<div class="info"><b>${esc(c.n)}</b><span class="mut">${selected.w.toFixed(2)} × ${selected.d.toFixed(2)} м · поворот ${Math.round(selected.rot)}°</span>
-   <div class="row" style="margin-top:8px"><button class="btn" data-act="rot" data-v="-15">↺ 15°</button><button class="btn" data-act="rot" data-v="90">90°</button><button class="btn" data-act="rot" data-v="15">↻ 15°</button><button class="btn" data-act="dup">Копия</button><button class="btn" data-act="del">Удалить</button></div></div>${itemColorBlock(selected)}`}
+   <div class="row" style="margin-top:8px"><button class="btn" data-act="rot" data-v="-15">↺ 15°</button><button class="btn" data-act="rot" data-v="90">90°</button><button class="btn" data-act="rot" data-v="15">↻ 15°</button><button class="btn" data-act="dup">Копия</button><button class="btn" data-act="del">Удалить</button></div></div>${sizeBlock(selected)}${itemColorBlock(selected)}`}
   h+=`<h3>Добавить</h3><div class="cat">${Object.entries(CAT).map(([k,c])=>`<button data-act="add" data-v="${k}">${esc(c.n)}<small>${c.w.toFixed(1)} × ${c.d.toFixed(1)} м</small></button>`).join('')}</div>
   <h3>Расстановка</h3><div class="row"><button class="btn" data-act="resetfurn">Вернуть как на плане</button><button class="btn" data-act="clearfurn">Убрать всё</button></div>
   <label class="tog">Проверка столкновений<input type="checkbox" data-act="col" ${colOn?'checked':''}></label>
@@ -620,7 +635,13 @@ function renderPanel(){
  }
  panel.innerHTML=h;
 }
-function itemColorBlock(it){const c=CAT[it.type],cols=COLORS[c.cs];if(!cols.length)return '';return `<h3>Цвет: ${esc(c.n.toLowerCase())}</h3><div class="sw">${cols.map(([n,v])=>`<button data-act="icolor" data-v="${v}" class="${it.color===v?'on':''}"><i style="background:${v}"></i>${esc(n)}</button>`).join('')}</div>`}
+function sizeBlock(it){const c=CAT[it.type];if(c.fixed)return '';const round=it.type==='diningRound';
+ return `<h3>Размер</h3><div class="sz"><label>${round?'Диаметр':'Ширина'}, см<input type="number" inputmode="numeric" data-sz="w" value="${Math.round(it.w*100)}" min="30" max="800" step="5"></label>${round?'':`<label>Глубина, см<input type="number" inputmode="numeric" data-sz="d" value="${Math.round(it.d*100)}" min="20" max="300" step="5"></label>`}</div>
+ <div class="row" style="margin-top:8px"><button class="btn gold" data-act="fitwall">↔ На всю стену</button><button class="btn" data-act="szreset">Стандартный размер</button></div>
+ <div class="note">«На всю стену» растягивает предмет по ширине до ближайших стен или мебели. Сквозь стены размер не увеличится.</div>`}
+function itemColorBlock(it){const c=CAT[it.type],cols=COLORS[c.cs];
+ if(c.cs==='kitchen')return `<div class="note">Цвет фасадов и столешницы общий для всей кухни: <button class="btn" data-act="tokitchen" style="margin-top:6px">Выбрать в «Дизайнере»</button></div>`;
+ if(!cols.length)return '';return `<h3>Цвет: ${esc(c.n.toLowerCase())}</h3><div class="sw">${cols.map(([n,v])=>`<button data-act="icolor" data-v="${v}" class="${it.color===v?'on':''}"><i style="background:${v}"></i>${esc(n)}</button>`).join('')}</div>`}
 
 panel.addEventListener('click',e=>{
  const b=e.target.closest('[data-act]');if(!b||b.type==='checkbox')return;const a=b.dataset.act,v=b.dataset.v;
@@ -635,6 +656,9 @@ panel.addEventListener('click',e=>{
  if(a==='wall'||a==='floor'){pushHist();const all=$('allrooms')?.checked;rooms.forEach((r,i)=>{if(all||i===sel.i)S.fin.rooms[i][a]=v});applyFinishes();save();renderPanel();if(all)$('allrooms').checked=true;showInfo(FIN[v]);return}
  if(a==='front'||a==='counter'||a==='ext'){pushHist();S.fin[a]=v;applyFinishes();save();renderPanel();showInfo(FIN[v]);return}
  if(a==='icolor'&&selected){pushHist();selected.color=v;refreshItem(selected);save();renderPanel();return}
+ if(a==='fitwall')return fitWall();
+ if(a==='szreset'&&selected){const c=CAT[selected.type];resizeSel(c.w,c.d);return}
+ if(a==='tokitchen'){document.querySelector('#modes [data-m="design"]').click();sel={kind:'front'};renderPanel();return}
  if(a==='rot')return rotSel(+v);
  if(a==='dup')return dupSel();
  if(a==='del')return delSel();
@@ -645,7 +669,8 @@ panel.addEventListener('click',e=>{
  if(a==='resetfurn'){pushHist();selected=null;S.items=defaultState().items;rebuildItems();save();renderPanel();toast('Расстановка как на плане');return}
  if(a==='clearfurn'){pushHist();selected=null;S.items=[];rebuildItems();save();renderPanel();return}
 });
-panel.addEventListener('change',e=>{const a=e.target.dataset.act;if(a==='overlay'){viewOpts.overlay=e.target.checked;applyView()}if(a==='cut'){viewOpts.cut=e.target.checked;applyView()}if(a==='col'){colOn=e.target.checked;toast(colOn?'Проверка столкновений включена':'Проверка выключена: мебель ставится свободно')}});
+panel.addEventListener('change',e=>{const a=e.target.dataset.act;if(a==='overlay'){viewOpts.overlay=e.target.checked;applyView()}if(a==='cut'){viewOpts.cut=e.target.checked;applyView()}if(e.target.dataset.sz&&selected){const v=parseFloat(e.target.value)/100;if(!(v>0)){renderPanel();return}const k=e.target.dataset.sz;resizeSel(k==='w'?v:selected.w,k==='d'?v:selected.d);return}
+ if(a==='col'){colOn=e.target.checked;toast(colOn?'Проверка столкновений включена':'Проверка выключена: мебель ставится свободно')}});
 function applyView(){overlay.visible=viewOpts.overlay;const w=house.getObjectByName('walls');w.scale.y=viewOpts.cut?.4:1;uppers.forEach(u=>u.visible=!viewOpts.cut)}
 
 /* мебель: действия */
@@ -669,9 +694,29 @@ function rotSel(d){if(!selected)return;const it=selected;let r=((it.rot+d)%360+3
  const base=hits(it,it.x,it.z,it.rot),h=hits(it,it.x,it.z,r);let x=it.x,z=it.z;
  if(!isSub(h,base)){const sp=freeSpot(it,it.x,it.z,r,base,.6);if(!sp){blocked(h,it,'Не повернуть, мешает: ');return}[x,z]=sp}
  pushHist();it.rot=r;it.x=x;it.z=z;it.g.rotation.y=THREE.MathUtils.degToRad(r);it.g.position.set(x,0,z);save();renderPanel()}
+const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+function resizeSel(nw,nd){const it=selected;if(!it||CAT[it.type].fixed)return false;
+ nw=clamp(Math.round(nw*100)/100,.3,8);nd=clamp(Math.round(nd*100)/100,.2,3);if(it.type==='diningRound')nd=nw;
+ if(nw===it.w&&nd===it.d){renderPanel();return true}
+ const ow=it.w,od=it.d,base=hits(it,it.x,it.z,it.rot);it.w=nw;it.d=nd;const h=hits(it,it.x,it.z,it.rot);let x=it.x,z=it.z,sp=null;
+ if(!isSub(h,base))sp=freeSpot(it,it.x,it.z,it.rot,base,.6);
+ it.w=ow;it.d=od;
+ if(!isSub(h,base)&&!sp){blocked(h,it,'Не помещается, мешает: ');renderPanel();return false}
+ if(sp)[x,z]=sp;pushHist();it.w=nw;it.d=nd;it.x=x;it.z=z;refreshItem(it);save();renderPanel();return true}
+// растягиваем предмет вдоль его ширины в обе стороны, пока не упрёмся в стену или мебель
+function fitWall(){const it=selected;if(!it||CAT[it.type].fixed){toast('Этот предмет не растягивается');return}
+ const a=it.rot*Math.PI/180,ux=Math.cos(a),uz=-Math.sin(a),base=hits(it,it.x,it.z,it.rot),ow=it.w,ox=it.x,oz=it.z;
+ const fits=(w,cx,cz)=>{it.w=w;const ok=inB(cx,cz)&&isSub(hits(it,cx,cz,it.rot),base);it.w=ow;return ok};
+ let left=0,right=0;
+ while(ow+left+.01<=8&&fits(ow+left+.01,ox-ux*(left+.01)/2,oz-uz*(left+.01)/2))left+=.01;
+ while(ow+left+right+.01<=8&&fits(ow+left+right+.01,ox-ux*(left-right-.01)/2,oz-uz*(left-right-.01)/2))right+=.01;
+ const nw=Math.floor((ow+left+right-.04)*100)/100;
+ if(nw<=ow+.009){toast('Расширить некуда: по бокам уже стена или мебель');return}
+ const cx=ox-ux*(left-right)/2,cz=oz-uz*(left-right)/2;
+ pushHist();it.w=nw;it.x=cx;it.z=cz;refreshItem(it);save();renderPanel();toast(`Ширина ${Math.round(nw*100)} см — во всю стену`)}
 function dupSel(){if(!selected)return;const{g,id,...r}=selected;const it={...r,id:uid++};const sp=freeSpot(it,r.x+.3,r.z+.3,r.rot);if(!sp){toast('Рядом нет свободного места для копии');return}pushHist();it.x=sp[0];it.z=sp[1];S.items.push(it);select(it);save()}
 function delSel(){if(!selected)return;pushHist();const it=selected;clearOutline(it);it.g.traverse(o=>o.geometry&&o.geometry.dispose());itemsG.remove(it.g);S.items.splice(S.items.indexOf(it),1);selected=null;save();renderPanel()}
-$('itembar').onclick=e=>{const b=e.target.closest('button');if(!b)return;const a=b.dataset.a;if(a==='l')rotSel(-15);if(a==='r')rotSel(15);if(a==='r90')rotSel(90);if(a==='dup')dupSel();if(a==='del')delSel()};
+$('itembar').onclick=e=>{const b=e.target.closest('button');if(!b)return;const a=b.dataset.a;if(a==='l')rotSel(-15);if(a==='r')rotSel(15);if(a==='r90')rotSel(90);if(a==='dup')dupSel();if(a==='fit')fitWall();if(a==='del')delSel()};
 
 /* ================================================================ 7. УКАЗАТЕЛЬ И ПЕРЕТАСКИВАНИЕ */
 const ray=new THREE.Raycaster(),ndc=new THREE.Vector2(),floorPlane=new THREE.Plane(new THREE.Vector3(0,1,0),0);
@@ -700,6 +745,7 @@ function tap(e){
  let o=h.object;while(o&&!o.userData.item&&!o.userData.kind)o=o.parent;if(!o)return;
  if(mode==='view'){const r=roomAt(h.point.x,h.point.z);if(r)showCardAt(e,r.name,r.area+' м²');return}
  // дизайнер
+ if(o.userData.item&&o.userData.item.type.startsWith('kitchen')){sel={kind:'front'};renderPanel();const f=FIN[S.fin.front];showCardAt(e,'Кухня: '+f.n,'Фасады и столешница — выберите на панели');return}
  if(o.userData.item){select(o.userData.item);sel={kind:'item'};renderPanel();showCardAt(e,CAT[o.userData.item.type].n,'Выберите цвет на панели');return}
  const u=o.userData;
  if(u.kind==='floor'){const i=rooms.indexOf(u.room);sel={kind:'room',i};renderPanel();showCardAt(e,FIN[S.fin.rooms[i].floor].n,FIN[S.fin.rooms[i].floor].d+' · пол, '+rooms[i].name);return}
