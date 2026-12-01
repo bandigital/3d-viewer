@@ -6,7 +6,9 @@
   <title>3D Viewer · BAN Digital</title>
   <meta name="description" content="Interactive 3D viewer for product visuals and real estate tours by BAN Digital.">
   <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="style.css?v=3">
+  <link rel="stylesheet" href="style.css?v=5">
+  <!-- loads the import map on browsers without native support (iOS Safari < 16.4) -->
+  <script async src="https://cdn.jsdelivr.net/npm/es-module-shims@1.10.1/dist/es-module-shims.js" crossorigin="anonymous"></script>
   <script type="importmap">
     {
       "imports": {
@@ -62,6 +64,6 @@
     <div class="toast" id="toast"></div>
   </div>
 
-  <script type="module" src="main.js?v=3"></script>
+  <script type="module" src="main.js?v=5"></script>
 </body>
 </html>

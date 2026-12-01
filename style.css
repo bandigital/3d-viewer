@@ -117,3 +117,5 @@ body.embed .topbar { flex-direction: row; align-items: center; }
 body.embed .brand { align-self: auto; padding: 7px 10px; }
 @media (max-width: 600px) { body.embed .brand span { display: none; } }
 body.embed .scenes button, body.embed .upload-btn { padding: 7px 12px; }
+.swatch-float { position: absolute; top: 64px; left: 10px; background: var(--panel); border: 1px solid var(--line);
+  border-radius: 12px; padding: 8px; backdrop-filter: blur(12px); }

@@ -13,22 +13,23 @@
 <p align="center"><b>Live demo:</b> <a href="https://bandigital.github.io/3d-viewer/">https://bandigital.github.io/3d-viewer/</a></p>
 <p align="center"><b>Planner:</b> <a href="https://bandigital.github.io/3d-viewer/planner/">https://bandigital.github.io/3d-viewer/planner/</a></p>
 
-## 🧊 About
+## About
 
-A web-based 3D viewer built with [Three.js](https://threejs.org). It runs in any modern browser — no install, no build step.
+A web-based 3D viewer built with [Three.js](https://threejs.org). It runs in any modern browser with no install and no build step.
 
-## ✨ Features
+## Features
 
-- **Apartment** — 70 m² two-room apartment cutaway with furniture; click a room to fly the camera there
-- **Product** — lounge chair configurator with fabric colour swatches and hotspots
-- **Upload model** — open your own `.glb` / `.gltf` (button or drag & drop), Draco compression supported
-- **Floor-plan planner** (`/planner/`) — a 3D house generated from a 2D floor plan: change wall, floor, kitchen and facade finishes, move furniture with collision checks (walls, kitchen, other furniture; doorways stay passable)
+- **Apartment:** 70 m² two-room apartment cutaway with furniture; click a room to fly the camera there
+- **Product:** lounge chair configurator with fabric colour swatches and hotspots
+- **Upload model:** open your own `.glb` / `.gltf` (button or drag & drop), Draco compression supported
+- **Floor-plan planner** (`/planner/`): a 3D house generated from a 2D floor plan: change wall, floor, kitchen and facade finishes, move furniture with collision checks (walls, kitchen, other furniture; doorways stay passable)
 - Load a model by link: `?model=https://example.com/model.glb`
 - Orbit / zoom / pan, auto-rotate, wireframe, light & dark theme, PNG screenshot, fullscreen
 - Keyboard: `R` reset · `A` rotate · `W` wireframe · `B` theme · `S` screenshot · `F` fullscreen
-- Works on mobile
+- Works on mobile (older iPhones load the import map through es-module-shims)
+- Compact mode for embedding in other pages: `?embed=1` (no side panel, fabric swatches float on the canvas)
 
-## 🛠️ Run locally
+## Run locally
 
 ```bash
 git clone https://github.com/bandigital/3d-viewer.git
@@ -36,9 +37,9 @@ cd 3d-viewer
 python -m http.server 8000   # then open http://localhost:8000
 ```
 
-> ES modules need a local server — opening `index.html` directly from disk will not work.
+> ES modules need a local server. Opening `index.html` directly from disk will not work.
 
-## 📁 Structure
+## Structure
 
 ```
 index.html          layout and UI
@@ -48,7 +49,7 @@ planner/index.html  floor-plan → 3D planner (self-contained: UI, plan data, ge
 planner/plans/      source floor-plan images (used for the plan overlay)
 ```
 
-## 🏠 Planner: how a plan becomes 3D
+## Planner: how a plan becomes 3D
 
 Each plan in `PLANS` (inside `planner/index.html`) is the output of the recognition step: pixel
 coordinates taken from the floor-plan image plus a scale (`s`, pixels per metre, from the dimension
@@ -66,7 +67,7 @@ be edited as a copy.
 To ship a plan with the site, add an entry with the same shape to `PLANS`. Turn on «Сверка с исходным планом» to check the
 model against the original image.
 
-## 📬 Contact
+## Contact
 
 **BAN Digital** · Breaking All Norms
 [bandigital.xyz](https://www.bandigital.xyz) · [bandigital1@gmail.com](mailto:bandigital1@gmail.com)

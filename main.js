@@ -46,18 +46,14 @@ ground.rotation.x = -Math.PI / 2;
 ground.receiveShadow = true;
 scene.add(ground);
 
-const grid = new THREE.GridHelper(60, 60, 0x00cfff, 0x2a313d);
-grid.material.transparent = true;
-grid.material.opacity = 0.25;
-grid.position.y = -0.001;
-scene.add(grid);
+let grid = null; // GridHelper colours are baked into its vertices, so a theme change rebuilds it
 
 let content = null;          // current model group
 let hotspots = [];           // { name, info, position: Vector3, el, view? }
 let homeView = null;         // { pos, target }
 let flight = null;           // active camera animation
 let wireframe = false;
-let currentScene = 'apartment';
+let loadToken = 0;           // bumped on every scene/model switch; late model loads are ignored
 
 const themes = {
   dark: { bg: 0x0f1115, grid: 0x2a313d },
@@ -66,7 +62,14 @@ const themes = {
 function applyTheme() {
   const t = document.body.classList.contains('light') ? themes.light : themes.dark;
   scene.background = new THREE.Color(t.bg);
-  grid.material.color?.set?.(t.grid);
+  const scale = grid ? grid.scale.x : 1;
+  if (grid) { scene.remove(grid); grid.geometry.dispose(); grid.material.dispose(); }
+  grid = new THREE.GridHelper(60, 60, 0x00cfff, t.grid);
+  grid.material.transparent = true;
+  grid.material.opacity = 0.25;
+  grid.position.y = -0.001;
+  grid.scale.setScalar(scale);
+  scene.add(grid);
 }
 try { if (localStorage.getItem('ban3d-theme') === 'light') document.body.classList.add('light'); } catch (e) { /* ignore */ }
 applyTheme();
@@ -189,7 +192,7 @@ function buildApartment() {
       const cz = alongX ? z1 : z1 + dir * mid;
       const w = alongX ? l : (s.glass ? 0.02 : T);
       const d = alongX ? (s.glass ? 0.02 : T) : l;
-      const m = new THREE.Mesh(new THREE.BoxGeometry(w + (alongX && !s.glass ? 0 : 0), h, d), s.glass ? glass : wallMat);
+      const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), s.glass ? glass : wallMat);
       m.position.set(cx, s.y0 + h / 2, cz);
       m.castShadow = !s.glass;
       m.receiveShadow = true;
@@ -268,7 +271,7 @@ function buildApartment() {
   const chair = () => group(
     box(0.42, 0.04, 0.42, oak, 0, 0.45, 0, 0.02),
     box(0.42, 0.42, 0.04, oak, 0, 0.49, -0.19, 0.02),
-    ...[[-0.18, -0.18], [0.18, -0.18], [-0.18, 0.18], [0.18, 0.18]].map(([x, z]) => box(0.035, 0.45, 0.035, black, x, 0.06 - 0.06, z)),
+    ...[[-0.18, -0.18], [0.18, -0.18], [-0.18, 0.18], [0.18, 0.18]].map(([x, z]) => box(0.035, 0.45, 0.035, black, x, 0, z)),
   );
   const table = group(cyl(0.5, 0.5, 0.04, oak, 0, 0.74, 0, 40), cyl(0.05, 0.05, 0.68, black, 0, 0.06, 0), cyl(0.25, 0.25, 0.02, black, 0, 0.06, 0));
   root.add(place(table, -2.4, 1.8));
@@ -297,7 +300,7 @@ function buildApartment() {
   root.add(place(group(box(0.45, 0.5, 0.4, oak, 0, 0.06, 0, 0.03), cyl(0.07, 0.1, 0.3, accent, 0, 0.56, 0)), 1.75, -3.15));
   root.add(place(group(box(0.45, 0.5, 0.4, oak, 0, 0.06, 0, 0.03), cyl(0.07, 0.1, 0.3, accent, 0, 0.56, 0)), 4.25, -3.15));
   root.add(place(box(1.5, 2.2, 0.6, white, 0, 0.06, 0, 0.02), 4.15, 3.1));
-  root.add(place(group(box(1.2, 0.04, 0.6, oak, 0, 0.74, 0, 0.02), box(0.04, 0.74, 0.6, black, -0.58, 0.06 - 0.06, 0), box(0.04, 0.74, 0.6, black, 0.58, 0.06 - 0.06, 0),
+  root.add(place(group(box(1.2, 0.04, 0.6, oak, 0, 0.74, 0, 0.02), box(0.04, 0.74, 0.6, black, -0.58, 0, 0), box(0.04, 0.74, 0.6, black, 0.58, 0, 0),
     box(0.5, 0.32, 0.03, black, 0, 0.78, -0.2)), 4.55, 0.6, -Math.PI / 2));
   const deskChair = chair();
   deskChair.position.y = 0.06;
@@ -456,9 +459,12 @@ function prepareImported(gltfScene, name) {
 }
 
 function loadGLTF(url, name, revoke = false) {
+  const token = ++loadToken;
   setLoading(true, `Loading ${name}…`);
   gltfLoader.load(url, (gltf) => {
     if (revoke) URL.revokeObjectURL(url);
+    if (token !== loadToken) return; // the user picked another scene meanwhile
+    clearSwatches();
     showContent(prepareImported(gltf.scene, name));
     setActiveScene(null);
     setLoading(false);
@@ -466,6 +472,8 @@ function loadGLTF(url, name, revoke = false) {
   }, (e) => {
     if (e.total) $('loader-text').textContent = `Loading ${name}… ${Math.round((e.loaded / e.total) * 100)}%`;
   }, (err) => {
+    if (revoke) URL.revokeObjectURL(url);
+    if (token !== loadToken) return;
     console.error(err);
     setLoading(false);
     toast('Could not load this model. Use a .glb file or a .gltf with embedded data.', 4500);
@@ -606,8 +614,18 @@ function buildSwatches(show) {
   label.className = 'muted';
   label.style.margin = '0';
   label.textContent = 'Fabric colour';
-  $('rooms').after(label, wrap);
-  buildSwatches.nodes = [label, wrap];
+  if (document.body.classList.contains('embed')) {
+    // the side panel is hidden when embedded, so the swatches float on their own
+    const box = document.createElement('div');
+    box.className = 'swatch-float';
+    wrap.style.margin = '0';
+    box.append(wrap);
+    $('app').append(box);
+    buildSwatches.nodes = [box];
+  } else {
+    $('rooms').after(label, wrap);
+    buildSwatches.nodes = [label, wrap];
+  }
 }
 
 function clearSwatches() {
@@ -658,11 +676,12 @@ const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 /*  UI wiring                                                          */
 /* ------------------------------------------------------------------ */
 function setActiveScene(name) {
-  currentScene = name;
   document.querySelectorAll('#scenes button').forEach((b) => b.classList.toggle('active', b.dataset.scene === name));
 }
 
 function openScene(name) {
+  loadToken++;
+  setLoading(false);
   clearSwatches();
   setActiveScene(name);
   showContent(name === 'product' ? buildProduct() : buildApartment());
@@ -670,7 +689,7 @@ function openScene(name) {
 }
 
 document.querySelectorAll('#scenes button').forEach((b) => b.addEventListener('click', () => openScene(b.dataset.scene)));
-$('file').addEventListener('change', (e) => { clearSwatches(); loadFile(e.target.files[0]); e.target.value = ''; });
+$('file').addEventListener('change', (e) => { loadFile(e.target.files[0]); e.target.value = ''; });
 
 function setWireframe(on) {
   wireframe = on;
@@ -703,8 +722,9 @@ const actions = {
     });
   },
   full: () => {
-    if (document.fullscreenElement) document.exitFullscreen();
-    else document.documentElement.requestFullscreen?.();
+    const el = document.documentElement;
+    if (document.fullscreenElement || document.webkitFullscreenElement) (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+    else (el.requestFullscreen || el.webkitRequestFullscreen)?.call(el);
   },
 };
 $('btn-reset').onclick = actions.reset;
@@ -713,6 +733,8 @@ $('btn-wire').onclick = actions.wire;
 $('btn-bg').onclick = actions.bg;
 $('btn-shot').onclick = actions.shot;
 $('btn-full').onclick = actions.full;
+// iPhone Safari has no fullscreen for pages: hide the button instead of letting it do nothing
+if (!document.documentElement.requestFullscreen && !document.documentElement.webkitRequestFullscreen) $('btn-full').hidden = true;
 
 window.addEventListener('keydown', (e) => {
   if (e.target.tagName === 'INPUT') return;
@@ -730,7 +752,6 @@ window.addEventListener('drop', (e) => {
   e.preventDefault();
   dragDepth = 0;
   $('drop').classList.remove('show');
-  clearSwatches();
   loadFile(e.dataTransfer.files[0]);
 });
 
