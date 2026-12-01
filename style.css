@@ -119,3 +119,5 @@ body.embed .brand { align-self: auto; padding: 7px 10px; }
 body.embed .scenes button, body.embed .upload-btn { padding: 7px 12px; }
 .swatch-float { position: absolute; top: 64px; left: 10px; background: var(--panel); border: 1px solid var(--line);
   border-radius: 12px; padding: 8px; backdrop-filter: blur(12px); }
+
+a.upload-btn { border-style: solid; text-decoration: none; color: inherit; }

@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>BAN Digital: from drawing to home</title>
+  <meta name="description" content="Scroll to watch a house get built, from CAD drawings to landscape. Every step is a design service from BAN Digital." />
+  <meta name="theme-color" content="#071a3a" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500&family=Inter+Tight:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/src/style.css" />
+</head>
+<body>
+  <canvas id="stage" aria-hidden="true"></canvas>
+  <div id="labels" aria-hidden="true"></div>
+
+  <header class="top">
+    <a class="brand" href="#top"><span class="mark"></span>BAN Digital</a>
+    <nav><a href="#contact" class="pill">Start a project</a></nav>
+  </header>
+
+  <ol id="rail" aria-label="Services"></ol>
+
+  <div id="cards"></div>
+
+  <div id="hud" aria-hidden="true">
+    <div class="hud-phase"><span id="hud-num">01</span><span id="hud-name"></span></div>
+    <div class="hud-bar"><i id="hud-fill"></i></div>
+    <div class="hud-hint" id="hud-hint"></div>
+  </div>
+
+  <main id="top">
+    <section class="hero" id="hero">
+      <p class="kicker">Architecture &amp; interior design</p>
+      <h1>From the first line<br />to the <em>last chair.</em></h1>
+      <p class="lead">Scroll to build a house. Each stage of construction is a design service we offer.</p>
+      <p class="scroll-cue"><span></span>Scroll</p>
+    </section>
+
+    <div id="track"></div>
+
+    <section class="contact" id="contact">
+      <div class="contact-card">
+        <p class="kicker">Ready when you are</p>
+        <h2>Let's draw your <em>house.</em></h2>
+        <p>Tell us about the plot and what you have in mind. We reply within two working days.</p>
+        <form id="form" autocomplete="on">
+          <label>Name<input name="name" required /></label>
+          <label>E-mail<input name="email" type="email" required /></label>
+          <label>Service
+            <select name="service" id="service"></select>
+          </label>
+          <label class="wide">Project<textarea name="msg" rows="4" placeholder="Location, size, budget, timing"></textarea></label>
+          <button class="btn" type="submit">Send enquiry</button>
+        </form>
+        <p class="foot">Drag the model to look around. Scroll back up to take the house apart again.</p>
+      </div>
+    </section>
+  </main>
+
+  <div id="loader"><div class="ld-box"><div class="ld-mark"></div><p id="ld-text">Loading model</p><div class="ld-bar"><i id="ld-fill"></i></div></div></div>
+  <div id="fallback" hidden>WebGL is not available in this browser. The services are listed below.</div>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>

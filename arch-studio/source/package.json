@@ -1,0 +1,21 @@
+{
+  "name": "arch-studio",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "build:model": "node tools/build-house.mjs",
+    "verify:model": "node tools/verify-glb.mjs",
+    "test": "node tools/test-timeline.mjs && node tools/verify-glb.mjs && node tools/test-builder.mjs",
+    "standalone": "node tools/make-standalone.mjs"
+  },
+  "dependencies": {
+    "three": "0.170.0"
+  },
+  "devDependencies": {
+    "vite": "^5.4.11"
+  }
+}
