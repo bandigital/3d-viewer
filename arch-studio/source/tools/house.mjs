@@ -120,12 +120,12 @@ export function buildHouse() {
   let ci = 0;
   for (const z of GZ) {
     for (const x of GX) {
-      add(2, `col_gf_${ci++}`, new Geo().boxMM(x - 0.15, 0, z - 0.15, x + 0.15, 2.85, z + 0.15), conc, 'grow', { edges: 1 });
+      add(2, `col_gf_${ci++}`, new Geo().boxMM(x - 0.15, 0, z - 0.15, x + 0.15, 2.85, z + 0.15), conc, 'grow', { edges: 1, fadeOut: 3 });
       plan.columns.push([x, z]);
     }
   }
-  for (const z of GZ) add(2, `beam_gf_x${z}`.replace('-', 'm'), new Geo().boxMM(-7.15, 2.85, z - 0.15, 7.15, 3.2, z + 0.15), conc, 'drop', { edges: 1 });
-  for (const x of GX) add(2, `beam_gf_z${x}`.replace('-', 'm'), new Geo().boxMM(x - 0.15, 2.85, -4.65, x + 0.15, 3.2, 4.65), conc, 'drop', { edges: 1 });
+  for (const z of GZ) add(2, `beam_gf_x${z}`.replace('-', 'm'), new Geo().boxMM(-7.15, 2.85, z - 0.15, 7.15, 3.2, z + 0.15), conc, 'drop', { edges: 1, fadeOut: 3 });
+  for (const x of GX) add(2, `beam_gf_z${x}`.replace('-', 'm'), new Geo().boxMM(x - 0.15, 2.85, -4.65, x + 0.15, 3.2, 4.65), conc, 'drop', { edges: 1, fadeOut: 3 });
 
   // first-floor slab around the stair void (x 1.0..5.8, z -4.2..-2.8)
   const slabs = [
@@ -140,9 +140,9 @@ export function buildHouse() {
   const UX = [-2, 2.5, 7.5];
   const UZ = [-4.5, 0.5, 5.5];
   ci = 0;
-  for (const z of UZ) for (const x of UX) add(2, `col_uf_${ci++}`, new Geo().boxMM(x - 0.15, 3.5, z - 0.15, x + 0.15, 6.2, z + 0.15), conc, 'grow', { edges: 1 });
-  for (const z of UZ) add(2, `beam_uf_x${z}`.replace('-', 'm'), new Geo().boxMM(-2.15, 6.2, z - 0.15, 7.65, 6.5, z + 0.15), conc, 'drop', { edges: 1 });
-  for (const x of UX) add(2, `beam_uf_z${x}`.replace('-', 'm'), new Geo().boxMM(x - 0.15, 6.2, -4.65, x + 0.15, 6.5, 5.65), conc, 'drop', { edges: 1 });
+  for (const z of UZ) for (const x of UX) add(2, `col_uf_${ci++}`, new Geo().boxMM(x - 0.15, 3.5, z - 0.15, x + 0.15, 6.2, z + 0.15), conc, 'grow', { edges: 1, fadeOut: 3 });
+  for (const z of UZ) add(2, `beam_uf_x${z}`.replace('-', 'm'), new Geo().boxMM(-2.15, 6.2, z - 0.15, 7.65, 6.5, z + 0.15), conc, 'drop', { edges: 1, fadeOut: 3 });
+  for (const x of UX) add(2, `beam_uf_z${x}`.replace('-', 'm'), new Geo().boxMM(x - 0.15, 6.2, -4.65, x + 0.15, 6.5, 5.65), conc, 'drop', { edges: 1, fadeOut: 3 });
 
   // =============================================================================================
   // Phase 3: envelope and facade
